@@ -77,6 +77,8 @@ WEIGHT_DECAY = 5e-4
 MU_CLAMP_LO = 0.5
 MU_CLAMP_HI = 0.99
 CORE_ONLY = False  # True = only Baseline/Physics/1cycle (saves ~4h)
+INCLUDE_HYBRID90 = True  # Hybrid-90 as ablation (appendix)
+# Hybrid-ep52 removed: seed-42-specific switch point = reviewer risk
 OUTPUT_DIR = "bs01_results"
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -264,95 +266,176 @@ def make_schedule(method_key):
 # ============================================================
 # Statistical analysis
 # ============================================================
+def compute_auc(log, max_epoch=100):
+    """Area under test accuracy curve over first max_epoch epochs."""
+    accs = [e["test_acc"] for e in log if e["epoch"] < max_epoch]
+    return sum(accs) / len(accs) if accs else 0.0
+
+
+def get_milestone(run, threshold):
+    """Extract epoch-to-threshold from run, handling str/int keys."""
+    v = run["milestones"].get(threshold)
+    if v is None:
+        v = run["milestones"].get(str(threshold))
+    return v
+
+
 def analyze(all_results):
-    """Compute mean±std and statistical tests across seeds."""
+    """Compute mean±std and paired statistical tests across seeds."""
     import numpy as np
 
     methods = list(all_results.keys())
     n_seeds = len(SEEDS)
 
-    print("\n" + "=" * 90)
+    # --- Summary table ---
+    print("\n" + "=" * 100)
     print("MULTI-SEED RESULTS (mean ± std)")
-    print("=" * 90)
+    print("=" * 100)
 
-    header = f"{'Method':<30} {'Best Acc':>12} {'→80%':>8} {'→85%':>8} {'→90%':>8} {'→92%':>8} {'→95%':>8}"
+    header = (f"{'Method':<20} {'Final@200':>12} {'Best Acc':>12} "
+              f"{'→90%':>8} {'→95%':>8} {'AUC-100':>10}")
     print(header)
-    print("-" * 90)
+    print("-" * 100)
 
     summary = {}
     for m in methods:
         runs = all_results[m]
-        accs = np.array([r["best_acc"] for r in runs])
+        final_accs = np.array([r["log"][-1]["test_acc"] for r in runs])
+        best_accs = np.array([r["best_acc"] for r in runs])
+        aucs = np.array([compute_auc(r["log"], 100) for r in runs])
+
         ms = {t: [] for t in [80, 85, 90, 92, 95]}
         for r in runs:
             for t in ms:
-                v = r["milestones"].get(str(t)) if isinstance(r["milestones"].get(str(t)), int) else r["milestones"].get(t)
+                v = get_milestone(r, t)
                 if v is not None:
                     ms[t].append(v)
 
-        acc_str = f"{accs.mean():.2f}±{accs.std():.2f}"
-        ms_strs = []
-        for t in [80, 85, 90, 92, 95]:
-            if len(ms[t]) == n_seeds:
-                arr = np.array(ms[t])
-                ms_strs.append(f"{arr.mean():.0f}±{arr.std():.0f}")
-            elif len(ms[t]) > 0:
-                arr = np.array(ms[t])
-                ms_strs.append(f"{arr.mean():.0f}±{arr.std():.0f}*")
-            else:
-                ms_strs.append("-")
+        final_str = f"{final_accs.mean():.2f}±{final_accs.std():.2f}"
+        best_str = f"{best_accs.mean():.2f}±{best_accs.std():.2f}"
+        auc_str = f"{aucs.mean():.2f}±{aucs.std():.2f}"
 
-        print(f"{m:<30} {acc_str:>12} {'':>1}{'':>1}".rstrip() +
-              "".join(f" {s:>7}" for s in ms_strs))
+        ms90 = f"{np.mean(ms[90]):.0f}±{np.std(ms[90]):.0f}" if len(ms[90]) == n_seeds else "-"
+        ms95 = f"{np.mean(ms[95]):.0f}±{np.std(ms[95]):.0f}" if len(ms[95]) == n_seeds else "-"
+
+        print(f"{m:<20} {final_str:>12} {best_str:>12} {ms90:>8} {ms95:>8} {auc_str:>10}")
 
         summary[m] = {
-            "best_acc_mean": round(float(accs.mean()), 3),
-            "best_acc_std": round(float(accs.std()), 3),
-            "best_acc_all": [float(a) for a in accs],
+            "final_acc_mean": round(float(final_accs.mean()), 3),
+            "final_acc_std": round(float(final_accs.std()), 3),
+            "best_acc_mean": round(float(best_accs.mean()), 3),
+            "best_acc_std": round(float(best_accs.std()), 3),
+            "best_acc_all": [float(a) for a in best_accs],
+            "final_acc_all": [float(a) for a in final_accs],
+            "auc_100_mean": round(float(aucs.mean()), 3),
+            "auc_100_std": round(float(aucs.std()), 3),
             "milestones_mean": {str(t): round(float(np.mean(ms[t])), 1) if ms[t] else None for t in [80, 85, 90, 92, 95]},
             "milestones_std": {str(t): round(float(np.std(ms[t])), 1) if ms[t] else None for t in [80, 85, 90, 92, 95]},
         }
 
-    # Kruskal-Wallis test on best accuracies
-    print("\n--- Statistical Tests ---")
+    # --- Paired statistical tests (seeds are paired across methods) ---
+    print("\n--- Statistical Tests (paired design) ---")
     try:
         from scipy import stats
-        acc_groups = [np.array([r["best_acc"] for r in all_results[m]]) for m in methods]
-        H, p_kw = stats.kruskal(*acc_groups)
-        print(f"Kruskal-Wallis (best acc): H={H:.3f}, p={p_kw:.4f} {'***' if p_kw<0.001 else '**' if p_kw<0.01 else '*' if p_kw<0.05 else 'ns'}")
-        summary["kruskal_wallis"] = {"H": round(float(H), 4), "p": round(float(p_kw), 6)}
 
-        # Pairwise Mann-Whitney for Physics vs each
-        physics_accs = np.array([r["best_acc"] for r in all_results["Physics"]])
-        print("\nPairwise Mann-Whitney U (Physics vs each):")
-        pairwise = {}
+        # PRIMARY: epoch-to-90% — Friedman test
+        core_methods = [m for m in methods if m != "Hybrid-90"]
+        print(f"\nPrimary endpoint: epoch-to-90% (core methods: {core_methods})")
+
+        epoch90_matrix = []
+        for m in core_methods:
+            vals = [get_milestone(r, 90) for r in all_results[m]]
+            if all(v is not None for v in vals):
+                epoch90_matrix.append(vals)
+
+        if len(epoch90_matrix) == len(core_methods) and len(epoch90_matrix) > 2:
+            epoch90_arr = np.array(epoch90_matrix)
+            chi2, p_fried = stats.friedmanchisquare(*epoch90_arr)
+            sig = '***' if p_fried < 0.001 else '**' if p_fried < 0.01 else '*' if p_fried < 0.05 else 'ns'
+            print(f"  Friedman test: χ²={chi2:.3f}, p={p_fried:.4f} {sig}")
+            summary["friedman_epoch90"] = {"chi2": round(float(chi2), 4), "p": round(float(p_fried), 6)}
+
+        # Pairwise: Wilcoxon signed-rank (Physics vs each)
+        print("\nWilcoxon signed-rank (Physics vs each, epoch-to-90%):")
+        physics_90 = np.array([get_milestone(r, 90) for r in all_results["Physics"]])
+        pairwise_conv = {}
+        raw_pvalues = []
+        comparison_names = []
+
         for m in methods:
             if m == "Physics":
                 continue
-            other = np.array([r["best_acc"] for r in all_results[m]])
-            U, p_mw = stats.mannwhitneyu(physics_accs, other, alternative='two-sided')
-            sig = '***' if p_mw < 0.001 else '**' if p_mw < 0.01 else '*' if p_mw < 0.05 else 'ns'
-            print(f"  Physics vs {m:<25}: U={U:.1f}, p={p_mw:.4f} {sig}")
-            pairwise[m] = {"U": round(float(U), 2), "p": round(float(p_mw), 6)}
-        summary["pairwise_physics"] = pairwise
+            other_90 = [get_milestone(r, 90) for r in all_results[m]]
+            if all(v is not None for v in other_90):
+                other_90 = np.array(other_90)
+                diff = other_90 - physics_90
+                median_diff = float(np.median(diff))
+                speedups = other_90 / physics_90
+                median_speedup = float(np.median(speedups))
 
-        # Convergence speed: epochs to 90% — Mann-Whitney
-        print("\nPairwise Mann-Whitney U (epochs to 90%, Physics vs each):")
-        physics_90 = [r["milestones"].get(90) or r["milestones"].get("90") for r in all_results["Physics"]]
-        physics_90 = np.array([x for x in physics_90 if x is not None])
-        if len(physics_90) > 0:
-            conv_pairwise = {}
-            for m in methods:
-                if m == "Physics":
-                    continue
-                other_90 = [r["milestones"].get(90) or r["milestones"].get("90") for r in all_results[m]]
-                other_90 = np.array([x for x in other_90 if x is not None])
-                if len(other_90) > 0:
-                    U, p_mw = stats.mannwhitneyu(physics_90, other_90, alternative='two-sided')
-                    sig = '***' if p_mw < 0.001 else '**' if p_mw < 0.01 else '*' if p_mw < 0.05 else 'ns'
-                    print(f"  Physics vs {m:<25}: U={U:.1f}, p={p_mw:.4f} {sig}")
-                    conv_pairwise[m] = {"U": round(float(U), 2), "p": round(float(p_mw), 6)}
-            summary["pairwise_convergence_90"] = conv_pairwise
+                try:
+                    stat_w, p_w = stats.wilcoxon(physics_90, other_90, alternative='two-sided')
+                except ValueError:
+                    stat_w, p_w = 0.0, 1.0
+
+                raw_pvalues.append(p_w)
+                comparison_names.append(m)
+                pairwise_conv[m] = {
+                    "W": round(float(stat_w), 2), "p_raw": round(float(p_w), 6),
+                    "median_diff_epochs": round(median_diff, 1),
+                    "median_speedup": round(median_speedup, 2),
+                    "per_seed_speedups": [round(float(s), 2) for s in speedups],
+                }
+
+        # Holm-Bonferroni correction
+        if raw_pvalues:
+            sorted_indices = np.argsort(raw_pvalues)
+            n_comp = len(raw_pvalues)
+            for rank, idx in enumerate(sorted_indices):
+                m = comparison_names[idx]
+                p_adj = min(1.0, raw_pvalues[idx] * (n_comp - rank))
+                pairwise_conv[m]["p_adjusted"] = round(float(p_adj), 6)
+                sig = '***' if p_adj < 0.001 else '**' if p_adj < 0.01 else '*' if p_adj < 0.05 else 'ns'
+                info = pairwise_conv[m]
+                print(f"  Physics vs {m:<20}: W={info['W']:.1f}, p_adj={p_adj:.4f} {sig}, "
+                      f"median Δ={info['median_diff_epochs']:.0f} ep, speedup={info['median_speedup']:.2f}×")
+
+        summary["pairwise_convergence_90"] = pairwise_conv
+
+        # SECONDARY: final accuracy @ 200
+        print("\nSecondary: final accuracy @ epoch 200 (Wilcoxon signed-rank, Physics vs each):")
+        physics_final = np.array([r["log"][-1]["test_acc"] for r in all_results["Physics"]])
+        pairwise_acc = {}
+        for m in methods:
+            if m == "Physics":
+                continue
+            other_final = np.array([r["log"][-1]["test_acc"] for r in all_results[m]])
+            diff = other_final - physics_final
+            try:
+                stat_w, p_w = stats.wilcoxon(physics_final, other_final, alternative='two-sided')
+            except ValueError:
+                stat_w, p_w = 0.0, 1.0
+            sig = '***' if p_w < 0.001 else '**' if p_w < 0.01 else '*' if p_w < 0.05 else 'ns'
+            print(f"  Physics vs {m:<20}: W={stat_w:.1f}, p={p_w:.4f} {sig}, median Δ={np.median(diff):.2f}%")
+            pairwise_acc[m] = {"W": round(float(stat_w), 2), "p": round(float(p_w), 6),
+                               "median_diff": round(float(np.median(diff)), 3)}
+        summary["pairwise_final_acc"] = pairwise_acc
+
+        # SECONDARY: AUC over first 100 epochs
+        print("\nSecondary: AUC-100 (mean test acc over first 100 epochs):")
+        physics_auc = np.array([compute_auc(r["log"], 100) for r in all_results["Physics"]])
+        for m in methods:
+            if m == "Physics":
+                continue
+            other_auc = np.array([compute_auc(r["log"], 100) for r in all_results[m]])
+            diff = physics_auc - other_auc
+            try:
+                stat_w, p_w = stats.wilcoxon(physics_auc, other_auc, alternative='two-sided')
+            except ValueError:
+                stat_w, p_w = 0.0, 1.0
+            sig = '***' if p_w < 0.001 else '**' if p_w < 0.01 else '*' if p_w < 0.05 else 'ns'
+            print(f"  Physics vs {m:<20}: Δ AUC={np.median(diff):+.2f}, p={p_w:.4f} {sig}")
+
     except ImportError:
         print("scipy not available — skipping statistical tests")
         print("Install: pip install scipy")
@@ -368,10 +451,9 @@ def main():
 
     method_keys = ["baseline", "physics", "1cycle"]
     method_names = {"baseline": "Baseline", "physics": "Physics", "1cycle": "1cycle"}
-    if not CORE_ONLY:
-        method_keys += ["hybrid-90", "hybrid-ep52"]
+    if not CORE_ONLY and INCLUDE_HYBRID90:
+        method_keys += ["hybrid-90"]
         method_names["hybrid-90"] = "Hybrid-90"
-        method_names["hybrid-ep52"] = "Hybrid-ep52"
 
     # all_results[method_name] = [run_for_seed0, run_for_seed1, ...]
     all_results = {method_names[k]: [] for k in method_keys}
