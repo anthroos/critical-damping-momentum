@@ -1,0 +1,9 @@
+BS-01 statistics (n=5 seeds, paired by seed)
+================================================
+Friedman (epochs→90, 3 methods): chi2=7.600 p=0.0224
+Wilcoxon paired baseline>physics (epochs→90): W=15.0 p=0.0312  [n=5 exact floor p=0.03125]
+Paired t-test baseline>physics (epochs→90): t=9.235 p=0.00038
+Paired t-test best_acc baseline vs physics: t=4.695 p=0.0093  (Δ=+0.46 pp)
+
+Physics reaches 90% before baseline in 5/5 seeds.
+Physics best_acc below baseline in 5/5 seeds (plateau effect, motivates Hybrid).
