@@ -62,7 +62,17 @@ print = functools.partial(print, flush=True)
 DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
 RESULTS_DIR = Path('/kaggle/working/bs02_results')
 RESULTS_DIR.mkdir(exist_ok=True, parents=True)
-CKPT = '/kaggle/input/beta-scheduling-v2/beta_results_gpu/model_baseline.pt'
+
+def find_checkpoint():
+    """Kernel data source mount layout varies — search for the file."""
+    import glob
+    print("Contents of /kaggle/input:")
+    for p in sorted(glob.glob('/kaggle/input/**/*', recursive=True))[:60]:
+        print(f"  {p}")
+    hits = glob.glob('/kaggle/input/**/model_baseline.pt', recursive=True)
+    return hits[0] if hits else None
+
+CKPT = find_checkpoint()
 
 CONFIG = {'lr_max': 0.1, 'lr_min': 1e-4, 'weight_decay': 5e-4, 'seed': 42}
 GROUPS = ['conv1', 'bn1', 'layer1', 'layer2', 'layer3', 'layer4', 'fc']
@@ -205,8 +215,32 @@ torch.cuda.manual_seed_all(CONFIG['seed'])
 trainloader, testloader = get_cifar10_loaders()
 
 base_model = make_resnet18_cifar().to(DEVICE)
-base_model.load_state_dict(torch.load(CKPT, map_location=DEVICE))
-print(f"Loaded paper baseline checkpoint: {CKPT}")
+if CKPT:
+    base_model.load_state_dict(torch.load(CKPT, map_location=DEVICE))
+    print(f"Loaded paper baseline checkpoint: {CKPT}")
+else:
+    # Fallback: retrain the paper baseline from scratch (exact protocol:
+    # 200 ep, cosine 0.1->1e-4, mu=0.9, seed 42). ~85 min on P100.
+    print("WARNING: checkpoint not found in /kaggle/input — retraining baseline")
+    optimizer = optim.SGD(base_model.parameters(), lr=CONFIG['lr_max'],
+                          momentum=0.9, weight_decay=CONFIG['weight_decay'])
+    crit = nn.CrossEntropyLoss()
+    for epoch in range(200):
+        lr = CONFIG['lr_min'] + 0.5 * (CONFIG['lr_max'] - CONFIG['lr_min']) * \
+             (1 + math.cos(math.pi * epoch / 200))
+        for pg in optimizer.param_groups:
+            pg['lr'] = lr; pg['momentum'] = 0.9
+        base_model.train()
+        for inputs, targets in trainloader:
+            inputs, targets = inputs.to(DEVICE), targets.to(DEVICE)
+            optimizer.zero_grad()
+            loss = crit(base_model(inputs), targets)
+            loss.backward()
+            optimizer.step()
+        if (epoch + 1) % 20 == 0:
+            acc = evaluate(base_model, testloader, crit, DEVICE)[1]
+            print(f"  baseline ep {epoch+1}/200 acc={acc:.2f}%")
+    torch.save(base_model.state_dict(), RESULTS_DIR / 'model_baseline_retrained.pt')
 
 criterion = nn.CrossEntropyLoss()
 preds_before, targets = get_predictions(base_model, testloader, DEVICE)

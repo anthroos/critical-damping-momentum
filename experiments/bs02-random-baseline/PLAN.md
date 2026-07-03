@@ -1,6 +1,9 @@
 # BS-02: Random-Layer Baseline (kill-test for the diagnostic pipeline)
 
-**Status:** LAUNCHED 2026-07-03 (Kaggle kernel `johnpasichnyk/bs02-random-layer-baseline`)
+**Status:** DONE 2026-07-03 — **SUPPORTED (weak)**: diag +8 net, 1st of 6 arms
+(all 5 random ≤ +5, anti −13), but margin over best random is +3 → rank p ≈ 1/6.
+Result: `bs02_results.json`. Follow-up: BS-02b exhaustive (all 34 combos) for exact p.
+(Kernel v1 crashed on data-source mount path; v2 with glob+fallback succeeded, 2h.)
 **Created:** 2026-07-03
 **Goal:** Answer the #1 reviewer objection to Paper 2's central experiment:
 "is gradient-attribution layer selection better than picking 3 random layers?"
