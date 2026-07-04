@@ -1,0 +1,241 @@
+{
+ "part": 0,
+ "acc_before": 95.47,
+ "errors_before": 453,
+ "arms": {
+  "conv1+bn1+layer1": {
+   "layers": [
+    "conv1",
+    "bn1",
+    "layer1"
+   ],
+   "unfrozen_tensors": 33,
+   "acc_after": 95.43,
+   "fixed": 42,
+   "new": 46,
+   "net": -4,
+   "runtime_s": 644.7
+  },
+  "conv1+bn1+layer2": {
+   "layers": [
+    "conv1",
+    "bn1",
+    "layer2"
+   ],
+   "unfrozen_tensors": 36,
+   "acc_after": 95.61,
+   "fixed": 52,
+   "new": 38,
+   "net": 14,
+   "runtime_s": 613.9
+  },
+  "conv1+bn1+layer3": {
+   "layers": [
+    "conv1",
+    "bn1",
+    "layer3"
+   ],
+   "unfrozen_tensors": 36,
+   "acc_after": 95.65,
+   "fixed": 58,
+   "new": 40,
+   "net": 18,
+   "runtime_s": 608.5
+  },
+  "conv1+bn1+layer4": {
+   "layers": [
+    "conv1",
+    "bn1",
+    "layer4"
+   ],
+   "unfrozen_tensors": 36,
+   "acc_after": 95.38,
+   "fixed": 43,
+   "new": 52,
+   "net": -9,
+   "runtime_s": 613.9
+  },
+  "conv1+bn1+fc": {
+   "layers": [
+    "conv1",
+    "bn1",
+    "fc"
+   ],
+   "unfrozen_tensors": 29,
+   "acc_after": 95.45,
+   "fixed": 41,
+   "new": 43,
+   "net": -2,
+   "runtime_s": 589.3
+  },
+  "conv1+layer1+layer2": {
+   "layers": [
+    "conv1",
+    "layer1",
+    "layer2"
+   ],
+   "unfrozen_tensors": 32,
+   "acc_after": 95.47,
+   "fixed": 45,
+   "new": 45,
+   "net": 0,
+   "runtime_s": 661.7
+  },
+  "conv1+layer1+layer3": {
+   "layers": [
+    "conv1",
+    "layer1",
+    "layer3"
+   ],
+   "unfrozen_tensors": 32,
+   "acc_after": 95.46,
+   "fixed": 55,
+   "new": 56,
+   "net": -1,
+   "runtime_s": 658.5
+  },
+  "conv1+layer1+layer4": {
+   "layers": [
+    "conv1",
+    "layer1",
+    "layer4"
+   ],
+   "unfrozen_tensors": 32,
+   "acc_after": 95.55,
+   "fixed": 46,
+   "new": 38,
+   "net": 8,
+   "runtime_s": 664.2
+  },
+  "conv1+layer1+fc": {
+   "layers": [
+    "conv1",
+    "layer1",
+    "fc"
+   ],
+   "unfrozen_tensors": 21,
+   "acc_after": 95.45,
+   "fixed": 45,
+   "new": 47,
+   "net": -2,
+   "runtime_s": 640.6
+  },
+  "conv1+layer2+layer3": {
+   "layers": [
+    "conv1",
+    "layer2",
+    "layer3"
+   ],
+   "unfrozen_tensors": 35,
+   "acc_after": 95.54,
+   "fixed": 66,
+   "new": 59,
+   "net": 7,
+   "runtime_s": 626.5
+  },
+  "conv1+layer2+layer4": {
+   "layers": [
+    "conv1",
+    "layer2",
+    "layer4"
+   ],
+   "unfrozen_tensors": 35,
+   "acc_after": 95.49,
+   "fixed": 52,
+   "new": 50,
+   "net": 2,
+   "runtime_s": 634.2
+  },
+  "conv1+layer2+fc": {
+   "layers": [
+    "conv1",
+    "layer2",
+    "fc"
+   ],
+   "unfrozen_tensors": 24,
+   "acc_after": 95.56,
+   "fixed": 49,
+   "new": 40,
+   "net": 9,
+   "runtime_s": 610.6
+  },
+  "conv1+layer3+layer4": {
+   "layers": [
+    "conv1",
+    "layer3",
+    "layer4"
+   ],
+   "unfrozen_tensors": 35,
+   "acc_after": 95.42,
+   "fixed": 58,
+   "new": 63,
+   "net": -5,
+   "runtime_s": 628.9
+  },
+  "conv1+layer3+fc": {
+   "layers": [
+    "conv1",
+    "layer3",
+    "fc"
+   ],
+   "unfrozen_tensors": 24,
+   "acc_after": 95.49,
+   "fixed": 50,
+   "new": 48,
+   "net": 2,
+   "runtime_s": 605.8
+  },
+  "conv1+layer4+fc": {
+   "layers": [
+    "conv1",
+    "layer4",
+    "fc"
+   ],
+   "unfrozen_tensors": 24,
+   "acc_after": 95.48,
+   "fixed": 49,
+   "new": 48,
+   "net": 1,
+   "runtime_s": 612.7
+  },
+  "bn1+layer1+layer2": {
+   "layers": [
+    "bn1",
+    "layer1",
+    "layer2"
+   ],
+   "unfrozen_tensors": 37,
+   "acc_after": 95.39,
+   "fixed": 42,
+   "new": 50,
+   "net": -8,
+   "runtime_s": 624.5
+  },
+  "bn1+layer1+layer3": {
+   "layers": [
+    "bn1",
+    "layer1",
+    "layer3"
+   ],
+   "unfrozen_tensors": 37,
+   "acc_after": 95.52000000000001,
+   "fixed": 49,
+   "new": 44,
+   "net": 5,
+   "runtime_s": 617.1
+  },
+  "bn1+layer1+layer4": {
+   "layers": [
+    "bn1",
+    "layer1",
+    "layer4"
+   ],
+   "unfrozen_tensors": 37,
+   "acc_after": 95.34,
+   "fixed": 36,
+   "new": 49,
+   "net": -13,
+   "runtime_s": 628.7
+  }
+ }
+}
