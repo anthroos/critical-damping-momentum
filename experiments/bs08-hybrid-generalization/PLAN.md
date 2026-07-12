@@ -5,7 +5,7 @@ code-correctness, hostile-reviewer — all FIX_FIRST issues addressed below; com
 public repo BEFORE kernel launch; the pre-registration commit hash is recorded in the header
 line added by the follow-up commit, and Kaggle kernel version timestamps independently
 establish launch-after-commit ordering).
-**Pre-registration commit:** (added post-merge, pre-launch — see next line in follow-up commit)
+**Pre-registration commit:** anthroos/research@5c37057797f29d62ee8e60d2096a3075d0db1fa3 (merged BEFORE kernel launch; Kaggle version timestamps corroborate ordering)
 
 **Motivation:** Paper v3 (arXiv submit/7817439) makes two explicit, untested claims:
 1. VGG section: "we expect the Hybrid-90 recipe to transfer, but this remains to be validated directly."
