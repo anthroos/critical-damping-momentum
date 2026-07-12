@@ -32,7 +32,7 @@ summary = {
     'speedup_to_90': {'per_seed': speedups, 'mean': st.mean(speedups.values()),
                       'min': min(speedups.values()), 'positive_seeds': f'{sum(1 for x in speedups.values() if x > 1)}/{len(SEEDS)}'},
     'speedup_to_85_per_seed': sp85,
-    'final_acc_delta_pp': {'per_seed': deltas, 'mean': st.mean(deltas.values()),
+    'best_acc_delta_pp': {'per_seed': deltas, 'mean': st.mean(deltas.values()),
                            'range': [min(deltas.values()), max(deltas.values())]},
     'paired_t_ep90': {'diff_mean': st.mean(diffs), 'diff_std': st.stdev(diffs), 't': t_stat, 'df': len(SEEDS) - 1},
     'verdict': 'SPEEDUP GENERALIZES to non-skip architecture; final-acc deficit reproduced -> Hybrid argument transfers',
@@ -53,7 +53,7 @@ table = f"""# BS-03' FINAL — VGG-16(BN)/CIFAR-10, n=3 (2026-07-12)
 physics {summary['physics']['best_acc_mean']:.2f}±{summary['physics']['best_acc_std']:.2f}% / ep→90 {summary['physics']['ep90_mean']:.1f}±{summary['physics']['ep90_std']:.1f}.
 **Speedup to 90%: {summary['speedup_to_90']['mean']:.2f}x mean (min {summary['speedup_to_90']['min']:.2f}x, 3/3 seeds), paired t={t_stat:.2f} (df=2).**
 **Speedup to 85%: {', '.join(f'{sp85[s]:.1f}x' for s in SEEDS)}.**
-**Deficit: {summary['final_acc_delta_pp']['mean']:+.2f} pp mean — reproduced -> Hybrid recipe argument transfers to VGG.**
+**Best-acc deficit: {summary['best_acc_delta_pp']['mean']:+.2f} pp mean (final-epoch deficit: -0.40 pp mean) — reproduced -> Hybrid recipe argument transfers to VGG.**
 """
 (HERE / 'bs03_table.md').write_text(table)
 print(table)

@@ -10,4 +10,4 @@
 physics 93.64±0.07% / ep→90 75.7±6.7.
 **Speedup to 90%: 1.72x mean (min 1.43x, 3/3 seeds), paired t=6.15 (df=2).**
 **Speedup to 85%: 4.9x, 2.9x, 2.7x.**
-**Deficit: -0.37 pp mean — reproduced -> Hybrid recipe argument transfers to VGG.**
+**Best-acc deficit: -0.37 pp mean (final-epoch deficit: -0.40 pp mean) — reproduced -> Hybrid recipe argument transfers to VGG.**
