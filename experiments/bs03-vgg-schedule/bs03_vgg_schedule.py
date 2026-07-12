@@ -52,6 +52,17 @@ RESULTS_DIR.mkdir(exist_ok=True, parents=True)
 CONFIG = {'lr_max': 0.1, 'lr_min': 1e-4, 'weight_decay': 5e-4, 'epochs': 200}
 THRESHOLDS = [80, 85, 90, 92, 93]
 
+def stage_cifar_from_input():
+    """Copy cifar tar.gz from an attached kernel data source to skip the slow download."""
+    import glob, shutil
+    hits = glob.glob('/kaggle/input/**/cifar-10-python.tar.gz', recursive=True)
+    if hits:
+        os.makedirs('/kaggle/working/data', exist_ok=True)
+        shutil.copy(hits[0], '/kaggle/working/data/cifar-10-python.tar.gz')
+        print(f"Staged CIFAR from {hits[0]}")
+
+stage_cifar_from_input()
+
 def get_cifar10_loaders(batch_size=128, num_workers=2):
     transform_train = transforms.Compose([
         transforms.RandomCrop(32, padding=4),

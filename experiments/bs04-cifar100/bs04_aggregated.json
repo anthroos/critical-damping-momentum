@@ -1,0 +1,48 @@
+{
+ "experiment": "BS-04' ResNet-18/CIFAR-100 schedule generalization",
+ "n_seeds": 3,
+ "seeds": [
+  42,
+  123,
+  456
+ ],
+ "milestone_def": "first epoch reaching 95% of baseline final best acc (per seed)",
+ "baseline_best": {
+  "42": 78.89,
+  "123": 79.03,
+  "456": 78.4
+ },
+ "physics_best": {
+  "42": 77.12,
+  "123": 77.0,
+  "456": 77.09
+ },
+ "milestone_speedup": {
+  "per_seed": {
+   "42": 1.1343283582089552,
+   "123": 1.1159420289855073,
+   "456": 1.1603053435114503
+  },
+  "mean": 1.136858576901971,
+  "seeds_over_1.3x": "0/3"
+ },
+ "early_speedup_to_60": {
+  "42": 2.25,
+  "123": 2.5625,
+  "456": 2.923076923076923
+ },
+ "early_speedup_to_65": {
+  "42": 2.3157894736842106,
+  "123": 3.875,
+  "456": 2.361111111111111
+ },
+ "final_acc_delta_pp": {
+  "per_seed": {
+   "42": -1.769999999999996,
+   "123": -2.030000000000001,
+   "456": -1.3100000000000023
+  },
+  "mean": -1.7033333333333331
+ },
+ "decision_tree_verdict": "dataset-scoped (VARIANT-B)"
+}

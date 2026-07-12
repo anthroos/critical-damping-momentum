@@ -1,0 +1,55 @@
+{
+ "experiment": "BS-03' VGG-16(BN)/CIFAR-10 schedule generalization",
+ "n_seeds": 3,
+ "seeds": [
+  42,
+  123,
+  456
+ ],
+ "baseline": {
+  "best_acc_mean": 94.01333333333334,
+  "best_acc_std": 0.28023799409311706,
+  "ep90_mean": 128.66666666666666,
+  "ep90_std": 8.386497083606082
+ },
+ "physics": {
+  "best_acc_mean": 93.64,
+  "best_acc_std": 0.06999999999999826,
+  "ep90_mean": 75.66666666666667,
+  "ep90_std": 6.6583281184793925
+ },
+ "speedup_to_90": {
+  "per_seed": {
+   "42": 1.9142857142857144,
+   "123": 1.7972972972972974,
+   "456": 1.4337349397590362
+  },
+  "mean": 1.7151059837806826,
+  "min": 1.4337349397590362,
+  "positive_seeds": "3/3"
+ },
+ "speedup_to_85_per_seed": {
+  "42": 4.857142857142857,
+  "123": 2.875,
+  "456": 2.6842105263157894
+ },
+ "final_acc_delta_pp": {
+  "per_seed": {
+   "42": -0.06999999999999318,
+   "123": -0.6099999999999994,
+   "456": -0.4399999999999977
+  },
+  "mean": -0.37333333333333013,
+  "range": [
+   -0.6099999999999994,
+   -0.06999999999999318
+  ]
+ },
+ "paired_t_ep90": {
+  "diff_mean": 53,
+  "diff_std": 14.933184523068078,
+  "t": 6.147295150565119,
+  "df": 2
+ },
+ "verdict": "SPEEDUP GENERALIZES to non-skip architecture; final-acc deficit reproduced -> Hybrid argument transfers"
+}
