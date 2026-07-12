@@ -38,7 +38,10 @@ def load_gen_a(seed):
             for name, r in d.items():
                 runs[name.lower().replace("-", "")] = {
                     "best_acc": r["best_acc"],
-                    "milestones": {str(k): v for k, v in r["milestones"].items()},
+                    # gen-A logs are 0-indexed (epoch field from range(EPOCHS));
+                    # +1 converts to the 1-indexed convention used by gen-B files
+                    "milestones": {str(k): (v + 1 if v is not None else None)
+                                   for k, v in r["milestones"].items()},
                 }
             return runs
     raise FileNotFoundError(seed)
