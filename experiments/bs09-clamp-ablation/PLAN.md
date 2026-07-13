@@ -1,7 +1,7 @@
 # BS-09 — Clamp Ablation: is the speedup the formula or just "constant low momentum + a switch"?
 
 **Status:** PRE-REGISTERED 2026-07-13 (commit hash added pre-launch by follow-up commit)
-**Pre-registration commit:** (added post-merge, pre-launch)
+**Pre-registration commit:** anthroos/research@71001749e7e48e38cf8538812651aea49535fdf5 (merged BEFORE kernel launch)
 
 **Motivation:** independent review of arXiv v3 identified the sharpest remaining attack:
 during epochs 1–84 the physics schedule is clamped at μ=0.5, and the headline 90% crossing
