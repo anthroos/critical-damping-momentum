@@ -30,10 +30,15 @@ HC_EARLY_SPEEDUP_BOUND = 1.5
 C100_BASELINE_BEST = {42: 78.89, 123: 79.03, 456: 78.40}
 
 
-def load(pattern, seed):
+def load(pattern, seed, arm=None):
+    # multi-kernel layout: same filename per seed in different output_* dirs (one arm each)
     for p in HERE.glob(f'output_*/{pattern}_seed{seed}.json'):
-        return json.loads(p.read_text())
-    raise FileNotFoundError(f'{pattern}_seed{seed}.json')
+        d = json.loads(p.read_text())
+        if arm is None or any(r['method'] == arm for r in d['runs']):
+            if arm is None:
+                return d
+            return d
+    raise FileNotFoundError(f'{pattern}_seed{seed}.json (arm={arm})')
 
 
 def ep_to(curve, thr):
@@ -84,7 +89,10 @@ def analyze_vgg():
 def analyze_c100(arm='hybrid74'):
     rows, bests, sp65 = [], [], []
     for s in SEEDS:
-        d = load('bs08c100', s)
+        try:
+            d = load('bs08c100', s, arm=arm)
+        except FileNotFoundError:
+            return {'verdict': f'PENDING ({arm} not yet run)'}
         run = next((r for r in d['runs'] if r['method'] == arm), None)
         if run is None:
             return {'verdict': f'PENDING ({arm} not yet run)'}
