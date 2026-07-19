@@ -1,0 +1,45 @@
+{
+ "anchor": {
+  "best": 95.14,
+  "drift_vs_committed": 0.1,
+  "gate_passed": true
+ },
+ "rows": [
+  {
+   "seed": 42,
+   "best": 95.45,
+   "delta_vs_physics": 0.41,
+   "ep90": 49,
+   "release_epoch": 85
+  },
+  {
+   "seed": 123,
+   "best": 95.39,
+   "delta_vs_physics": 0.61,
+   "ep90": 37,
+   "release_epoch": 85
+  },
+  {
+   "seed": 456,
+   "best": 95.26,
+   "delta_vs_physics": 0.36,
+   "ep90": 34,
+   "release_epoch": 85
+  }
+ ],
+ "mean_paired_delta": 0.46,
+ "ci90_half_width": 0.223,
+ "ci90": [
+  0.237,
+  0.683
+ ],
+ "sign_consistency": [
+  "+",
+  "+",
+  "+"
+ ],
+ "spread": 0.25,
+ "ep90_guard_ok": true,
+ "delta_vs_baseline_matched_mean": -0.14,
+ "verdict": "A: jump-to-0.9 outperforms the mu_c(t) curve ending at 0.98 \u2014 CANNOT separate trajectory shape from terminal momentum (0.9 vs 0.98); step arm is NOT zero-tuned (0.5 floor + 0.9 target constants; release epoch is formula-derived)"
+}
