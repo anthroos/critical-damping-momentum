@@ -1,0 +1,19 @@
+{
+  "id": "johnpasichnyk/beta-scheduling-cifar10",
+  "title": "Beta Scheduling CIFAR10",
+  "code_file": "beta_experiment.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "keywords": [
+    "deep learning",
+    "momentum",
+    "scheduling"
+  ],
+  "dataset_sources": [],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "accelerator": "gpu_t4x2"
+}
