@@ -69,3 +69,10 @@ momentum and learning rate are interchangeable elsewhere, only for this model, d
 ## Budget
 
 20 runs at about 1.2 h (BS-09 runtime on P100) = about 24 h of a 30 h weekly quota. One kernel per seed, two at a time.
+
+## Amendment 1 (2026-12-27, before any run had started)
+
+Kaggle retired the P100 on 2026-09-15, so BS-14 runs on Tesla T4 x2 and the runtime estimate above, taken from P100 logs,
+does not apply. GPU queues are long, so seeds 456 and 789 share one session, one process per GPU (`two_gpu_launcher.py`,
+which embeds `bs14_effective_lr.py` unchanged). The four arms of a seed still run in one session on one GPU. Arms, seeds,
+endpoints and verdict rules are unchanged.
