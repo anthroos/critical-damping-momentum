@@ -41,6 +41,8 @@ def load():
     for r in json.loads((X / 'bs06-hybrid-multiseed/bs06_results.json').read_text())['runs']:
         hyb[r['seed']] = r['test_acc']
     c10['hybrid90'] = hyb
+    late = [json.loads(f.read_text())['runs'][0] for f in X.glob('bs09-clamp-ablation/output/bs09_step*.json')]
+    c10['switch at 85'] = {r['seed']: r['test_acc'] for r in late}
     short = {'baseline': c10['baseline'], 'physics': c10['physics']}
     for r in json.loads((X / 'bs07-short-schedule/bs07_results.json').read_text())['runs']:
         short.setdefault(f"baseline T={r['schedule_T']}", {})[r['seed']] = r['test_acc']

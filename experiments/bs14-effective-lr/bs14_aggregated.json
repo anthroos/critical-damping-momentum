@@ -1,0 +1,212 @@
+{
+ "n_runs": 20,
+ "arms": {
+  "baseline": {
+   "n": 5,
+   "epochs_to_90_primary": 112.2,
+   "epochs_to_90_first_touch": 98.2,
+   "epochs_to_90_sustained": 127,
+   "mean_val_acc_ep1_100": 83.42,
+   "final_test_last5": 95.08,
+   "best_test_for_reference_only": 95.15
+  },
+  "physics": {
+   "n": 5,
+   "epochs_to_90_primary": 64.2,
+   "epochs_to_90_first_touch": 43.4,
+   "epochs_to_90_sustained": 115.4,
+   "mean_val_acc_ep1_100": 86.99,
+   "final_test_last5": 94.53,
+   "best_test_for_reference_only": 94.58
+  },
+  "elrmatch": {
+   "n": 5,
+   "epochs_to_90_primary": 44.8,
+   "epochs_to_90_first_touch": 32.2,
+   "epochs_to_90_sustained": 68.4,
+   "mean_val_acc_ep1_100": 88.29,
+   "final_test_last5": 94.45,
+   "best_test_for_reference_only": 94.52
+  },
+  "lowlr": {
+   "n": 5,
+   "epochs_to_90_primary": 45.6,
+   "epochs_to_90_first_touch": 28.6,
+   "epochs_to_90_sustained": 77,
+   "mean_val_acc_ep1_100": 88.39,
+   "final_test_last5": 94.46,
+   "best_test_for_reference_only": 94.55
+  }
+ },
+ "Q1_physics_vs_baseline_speed": {
+  "n": 5,
+  "per_seed": [
+   1.857,
+   1.902,
+   1.594,
+   1.951,
+   1.478
+  ],
+  "gm": 1.746,
+  "ci90": [
+   1.554,
+   1.961
+  ],
+  "verdict": "CONFIRMED"
+ },
+ "Q2_physics_vs_elrmatch_speed": {
+  "n": 5,
+  "per_seed": [
+   0.698,
+   0.77,
+   0.58,
+   0.787,
+   0.672
+  ],
+  "gm": 0.697,
+  "ci90": [
+   0.62,
+   0.784
+  ],
+  "verdict": "CONTROL FASTER THAN PHYSICS"
+ },
+ "Q2b_physics_minus_elrmatch_final_acc": {
+  "n": 5,
+  "per_seed": [
+   0.0,
+   0.156,
+   0.038,
+   0.27,
+   -0.076
+  ],
+  "mean": 0.078,
+  "ci90": [
+   -0.052,
+   0.208
+  ],
+  "verdict": "INCONCLUSIVE"
+ },
+ "share_of_log_speedup_explained": 1.648,
+ "exploratory": {
+  "lowlr_vs_baseline_speed": {
+   "n": 5,
+   "per_seed": [
+    2.438,
+    2.417,
+    2.292,
+    2.902,
+    2.302
+   ],
+   "gm": 2.461,
+   "ci90": [
+    2.245,
+    2.698
+   ]
+  },
+  "elrmatch_vs_baseline_speed": {
+   "n": 5,
+   "per_seed": [
+    2.659,
+    2.468,
+    2.75,
+    2.479,
+    2.2
+   ],
+   "gm": 2.504,
+   "ci90": [
+    2.307,
+    2.717
+   ]
+  },
+  "first_touch_physics_vs_baseline": {
+   "n": 5,
+   "per_seed": [
+    2.02,
+    2.062,
+    3.03,
+    2.104,
+    2.359
+   ],
+   "gm": 2.288,
+   "ci90": [
+    1.949,
+    2.686
+   ]
+  },
+  "sustained_physics_vs_baseline": {
+   "n": 5,
+   "per_seed": [
+    1.143,
+    0.976,
+    0.949,
+    1.248,
+    1.255
+   ],
+   "gm": 1.106,
+   "ci90": [
+    0.975,
+    1.256
+   ]
+  },
+  "sustained_physics_vs_elrmatch": {
+   "n": 5,
+   "per_seed": [
+    0.705,
+    0.642,
+    0.507,
+    0.523,
+    0.608
+   ],
+   "gm": 0.592,
+   "ci90": [
+    0.519,
+    0.676
+   ]
+  },
+  "physics_minus_baseline_final_acc": {
+   "n": 5,
+   "per_seed": [
+    -0.578,
+    -0.476,
+    -0.546,
+    -0.474,
+    -0.704
+   ],
+   "mean": -0.556,
+   "ci90": [
+    -0.646,
+    -0.466
+   ]
+  },
+  "lowlr_minus_baseline_final_acc": {
+   "n": 5,
+   "per_seed": [
+    -0.644,
+    -0.646,
+    -0.762,
+    -0.452,
+    -0.626
+   ],
+   "mean": -0.626,
+   "ci90": [
+    -0.732,
+    -0.52
+   ]
+  },
+  "elrmatch_minus_baseline_final_acc": {
+   "n": 5,
+   "per_seed": [
+    -0.578,
+    -0.632,
+    -0.584,
+    -0.744,
+    -0.628
+   ],
+   "mean": -0.633,
+   "ci90": [
+    -0.697,
+    -0.57
+   ]
+  }
+ }
+}

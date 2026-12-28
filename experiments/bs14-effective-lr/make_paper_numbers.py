@@ -60,6 +60,7 @@ ratio('RPrereg', 'elrmatch', 'physics')         # the pre-registered direction
 ratio('RLowPhys', 'physics', 'lowlr')
 ratio('RTouchMatchPhys', 'physics', 'elrmatch', A.e_first)
 ratio('RLastMatchPhys', 'physics', 'elrmatch', A.e_sustained)
+ratio('RLastPhysBase', 'baseline', 'physics', A.e_sustained)
 delta('DPhysBase', 'physics', 'baseline')
 delta('DMatchBase', 'elrmatch', 'baseline')
 delta('DLowBase', 'lowlr', 'baseline')
