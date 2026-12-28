@@ -60,9 +60,9 @@ Milestone = epochs to 95% of baseline final best (accuracy-matched).
 |---|---|---|---|---|---|---|
 {lines}
 
-**Milestone speedup: {summary['milestone_speedup']['mean']:.2f}x mean; сідів з ≥1.3x: {summary['milestone_speedup']['seeds_over_1.3x']}.**
+**Milestone speedup: {summary['milestone_speedup']['mean']:.2f}x mean; seeds with ≥1.3x: {summary['milestone_speedup']['seeds_over_1.3x']}.**
 **Early speedup: →60% {', '.join(f'{sp60[s]:.1f}x' for s in SEEDS)}; →65% {', '.join(f'{sp65[s]:.1f}x' for s in SEEDS)}.**
-**Final-acc deficit: {summary['final_acc_delta_pp']['mean']:+.2f} pp mean — більший, ніж на CIFAR-10/VGG.**
+**Final-acc deficit: {summary['final_acc_delta_pp']['mean']:+.2f} pp mean — larger than on CIFAR-10/VGG.**
 **Decision tree → {verdict}.**
 """
 (HERE / 'bs04_table.md').write_text(table)

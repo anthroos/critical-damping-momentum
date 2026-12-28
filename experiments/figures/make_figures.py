@@ -102,7 +102,7 @@ plt.close(fig)
 
 # ---- fig_regimes -----------------------------------------------------------
 REG_COLOR = {'under': '#d62728', 'critical': '#2ca02c', 'over': '#1f77b4'}
-rows = ['physics', '1cycle', 'baseline']  # знизу вгору
+rows = ['physics', '1cycle', 'baseline']  # bottom to top
 fig, ax = plt.subplots(figsize=(7, 2.6))
 counts = {}
 for yi, m in enumerate(rows):

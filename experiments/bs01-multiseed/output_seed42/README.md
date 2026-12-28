@@ -42,10 +42,7 @@ These are the files the paper was built from, confirmed two independent ways.
    which reproduces the published table exactly (169/21/10, 175/25/0, 66/134/0), and writes
    `fig_convergence.pdf`, `fig_momentum.pdf`, `fig_regimes.pdf` into `paper/`.
 
-## Still missing
+## Other seeds
 
-Per-epoch histories for seeds **456, 789 and 1337** were not retained anywhere on disk and
-could not be recovered. For those three seeds the repository holds only the per-seed summary
-values (best accuracy and milestone epochs) inside `bs01_aggregated.json`. Seed 123 has full
-per-epoch data in `output_seed123/`. So BS-01 is: 2 of 5 seeds raw, 5 of 5 seeds summarised.
-The paper's reproducibility statement is worded to say exactly this.
+Per-epoch data for seeds 123, 456, 789 and 1337 is in the neighbouring `output_seed*` folders. The files
+for 456, 789 and 1337 were found later and committed on 2026-12-28, so all five seeds are now raw.

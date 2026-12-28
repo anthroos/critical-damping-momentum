@@ -76,5 +76,3 @@ that produced published numbers.
    `α ≈ 0.032`, whose product fixes the stationary friction `ξ* = [p]²/(ρα)` at about 1.00
    against their tuned 0.75. The arm holds `μ = 0.9` fixed while the learning rate decays, so
    the implied `γ` drifts rather than obeying their `μ = 1 − γ√δt` coupling.
-
-Full derivations: `spike_B2_karoni_hyperparams.md` in the proj-036 project notes.
