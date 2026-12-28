@@ -1,0 +1,48 @@
+{
+  "seed": 1337,
+  "device": "cuda",
+  "epochs": 200,
+  "results": [
+    {
+      "method": "baseline",
+      "seed": 1337,
+      "best_acc": 95.55,
+      "final_acc": 95.55,
+      "epoch_90": 96,
+      "runtime_seconds": 5116.6
+    },
+    {
+      "method": "physics",
+      "seed": 1337,
+      "best_acc": 95.29,
+      "final_acc": 95.15,
+      "epoch_90": 56,
+      "runtime_seconds": 5130.4
+    },
+    {
+      "method": "1cycle",
+      "seed": 1337,
+      "best_acc": 95.47,
+      "final_acc": 95.35,
+      "epoch_90": 99,
+      "runtime_seconds": 5104.2
+    },
+    {
+      "method": "nesterov",
+      "seed": 1337,
+      "best_acc": 95.62,
+      "final_acc": 95.48,
+      "epoch_90": 106,
+      "runtime_seconds": 5153.7
+    },
+    {
+      "method": "heavyball095",
+      "seed": 1337,
+      "best_acc": 94.96,
+      "final_acc": 94.91,
+      "epoch_90": 142,
+      "runtime_seconds": 5155.0
+    }
+  ],
+  "total_runtime_seconds": 25666.5
+}
