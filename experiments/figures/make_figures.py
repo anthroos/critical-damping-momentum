@@ -12,6 +12,7 @@ Counts printed at the end are the source of truth for tab:regimes.
 """
 import json
 import math
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -20,7 +21,7 @@ import matplotlib.pyplot as plt
 
 HERE = Path(__file__).parent
 BS01 = HERE.parent / 'bs01-multiseed' / 'output_seed42' / 'bs01_results'
-OUT = HERE.parent.parent / 'paper'
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent.parent / 'paper'
 EPOCHS = 200
 
 
@@ -54,7 +55,7 @@ METHOD_MU = {
     '1cycle': mu_1cycle,
     'physics': mu_physics,
 }
-LABELS = {'baseline': 'Baseline ($\\mu=0.9$)', '1cycle': '1cycle', 'physics': 'Physics'}
+LABELS = {'baseline': 'Baseline ($\\mu=0.9$)', '1cycle': 'Cyclical momentum', 'physics': 'Physics'}
 COLORS = {'baseline': '#7f7f7f', '1cycle': '#1f77b4', 'physics': '#2ca02c'}
 
 

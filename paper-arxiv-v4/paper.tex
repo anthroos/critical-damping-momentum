@@ -16,6 +16,7 @@
 \usepackage{xcolor}
 \usepackage{multirow}
 \usepackage{enumitem}
+\emergencystretch=2em
 
 \hypersetup{
     colorlinks=true,
@@ -27,7 +28,7 @@
 % ==============================================================
 % TITLE
 % ==============================================================
-\title{\vspace{-1.5cm}\textbf{Critical Damping as a Momentum Schedule:\\Multi-Seed Validation, a Hybrid Recipe, and an Exhaustive\\Negative Result on Surgical Layer Selection}}
+\title{\vspace{-1.5cm}\textbf{Critical Damping as a Momentum Schedule:\\Negative Results on Training Speed, Hybrid Switching,\\and Surgical Layer Selection}}
 
 \author{Ivan Pasichnyk\\
 We Label Data Inc.\\
@@ -40,34 +41,54 @@ We Label Data Inc.\\
 
 \maketitle
 
+\input{bs14_numbers}
+
 % ==============================================================
 % ABSTRACT
 % ==============================================================
 \begin{abstract}
-The critical damping condition of the damped harmonic oscillator model of SGD with momentum (Qian, 1999) yields a momentum schedule with no tuned hyperparameters: $\mu(t) = 1 - 2\sqrt{\alpha(t)}$ (a fixed, never-tuned stability clamp aside). We validate this schedule across five random seeds on ResNet-18/CIFAR-10 (200-epoch cosine learning-rate schedule): it reaches 90\% test accuracy $2.34\times$ faster than constant $\mu=0.9$ (range $1.71$--$2.86\times$, 5/5 seeds, one-sided paired $t$-test $p=4\times10^{-4}$), at the cost of a real final-accuracy deficit of $0.46$~pp ($5/5$ seeds, $p=0.009$). A short-schedule control shows the speedup is not a schedule-length artifact: baselines with the cosine schedule compressed to 60/100 epochs either pay $0.5$--$0.9$~pp of final accuracy or remain slower to 90\% than the physics schedule at equal accuracy---physics Pareto-dominates the accuracy-matched compressed baseline. A hybrid recipe---critical-damping momentum until 90\% accuracy, then constant $\mu=0.9$---removes the deficit while keeping the speedup: $95.45 \pm 0.05\%$ final accuracy (indistinguishable from baseline) at $2.4\times$ faster progress to 90\% ($n=5$). The speedup generalizes across architectures---VGG-16 without skip connections reaches 90\% test accuracy $1.72\times$ faster ($n=3$)---while on CIFAR-100 the effect is smaller: early-training gains persist ($2$--$4\times$ to mid-training thresholds) but the pure schedule pays a larger final-accuracy cost ($-1.7$~pp), compressing the accuracy-matched gain to $1.14\times$ and delimiting the schedule's scope.
+The oscillator model of SGD with momentum (Qian, 1999) ties momentum to the learning rate: $\mu = 1 - 2\sqrt{\alpha}$ at critical damping. The previous version of this paper reported that this schedule trains ResNet-18 on CIFAR-10 to 90\% accuracy $2.34\times$ faster than $\mu=0.9$, credited critical damping for it, and proposed a hybrid that keeps the speedup at no cost in accuracy. We correct all three claims. (1)~The milestone was the first epoch to touch 90\%, which a one-epoch spike can trigger. By a 5-epoch mean the speedup is $1.78\times$ ($n=5$), and a baseline with its schedule cut to 100 epochs matches it in speed and accuracy. (2)~In a pre-registered control ($n=\bsN$), $\mu=0.9$ with the learning rate lowered to the same effective step $\alpha/(1-\mu)$ reaches 90\% $\bsRMatchPhys\times$ sooner than critical damping and pays a similar accuracy cost. A smaller step explains the speedup; critical damping is not needed for it. (3)~The hybrid returns to the baseline once it switches: $2.43\times$ by first touch, $0.99\times$ by a 5-epoch mean. We withdraw the recipe.
 
-We also report an exhaustive negative result on surgical layer selection. Version~2 of this paper claimed that gradient attribution computed on misclassified images selects \emph{which} layers to retrain. Running the identical surgical-correction protocol on \textbf{all 35 combinations} of 3-of-7 layer groups shows the diagnostically selected triple ranks 11th of 35 (exact $p=0.31$)---no better than random selection. What survives is weaker but real: combinations containing the top-ranked layer outperform those without it ($+6.2$ vs $-1.4$ mean net error reduction), and the \emph{bottom} of the gradient-norm ranking reliably predicts the most harmful interventions (down to $-20$ net errors). Gradient attribution on errors is a \emph{harm-avoidance} signal, not an optimizer of layer selection. We release the full 35-combination landscape as a baseline we believe should accompany any layer-selection claim.
+We keep and refine a negative result on surgical layer selection. Retraining all 35 combinations of 3 of 7 layer groups shows that the triple picked by gradient attribution on misclassified images ranks 11th ($p=0.34$), no better than chance. Combinations with the top-ranked layer do better ($+6.2$ vs.\ $-1.4$ net errors fixed), but the bottom of the ranking does not predict harm, as we had claimed. We release the full landscape as a baseline for layer-selection claims.
 \end{abstract}
 
-\noindent\textbf{Keywords:} momentum scheduling, critical damping, tuning-free momentum schedule, surgical fine-tuning, negative results, layer attribution
+\noindent\textbf{Keywords:} momentum scheduling, critical damping, effective learning rate, negative results, surgical fine-tuning, layer attribution
+
+\section*{What Changed in This Version}
+\label{sec:changes}
+
+Our own later analysis does not support several claims of earlier versions. We list them so that readers of those versions can find each change. Versions 1 and 2 used single runs; version 3 added multiple seeds, the short-schedule control, CIFAR-100 and the exhaustive layer baseline.
+
+\begin{enumerate}[leftmargin=*,topsep=2pt,itemsep=1pt]
+    \item \textbf{Size of the speedup.} The $2.34\times$ of version 3 (and the $1.9\times$ of versions 1--2) counted the first epoch at which test accuracy touched 90\%. At a high learning rate, accuracy moves by several points between epochs, so a first touch can be a spike. By a trailing 5-epoch mean the figure is $1.78\times$, and by the last crossing of 90\% it is $1.21\times$ (Section~\ref{sec:multiseed}).
+    \item \textbf{Cause of the speedup.} All versions credited critical damping. A pre-registered control shows that a smaller effective step alone gives a larger speedup (Section~\ref{sec:elr}).
+    \item \textbf{Schedule length.} Version 3 said that the schedule Pareto-dominates a baseline compressed to 100 epochs. By a 5-epoch mean it does not (Section~\ref{sec:control}).
+    \item \textbf{Hybrid-90.} All versions recommended it, and version 3 said that it keeps the speedup and removes the accuracy cost. It does not keep the speedup; the recipe is withdrawn (Section~\ref{sec:hybrid}). The related remark that CIFAR-100 strengthens the case for the hybrid is withdrawn too (Section~\ref{sec:gen-c100}).
+    \item \textbf{Harm avoidance.} Version 3 said that the bottom of the gradient-norm ranking predicts which layers are harmful to retrain. The one harmful group is ranked 5th of 7, and the two lowest-ranked groups are harmless (Section~\ref{sec:exhaustive}).
+    \item \textbf{Smaller corrections.} Surgical correction retrains 56\% of the parameters, not 29\% (Section~\ref{sec:exp2}). The cubic-damping arm of Experiment~3 was numerically plain momentum SGD (Section~\ref{sec:exp3}). The arm we called ``1cycle'' varies only momentum and is now called cyclical momentum. The spectral argument for a single global schedule is withdrawn (Section~\ref{sec:spectral-grounding}).
+\end{enumerate}
+
+Unchanged: the final-accuracy cost of the schedule, and the main negative result on layer selection.
 
 % ==============================================================
 % 1. INTRODUCTION
 % ==============================================================
 \section{Introduction}
 
-Momentum and learning rate are usually tuned as independent hyperparameters. The damped harmonic oscillator model of SGD with momentum~\cite{qian1999momentum} says they should not be: for any learning-rate schedule $\alpha(t)$, the critical damping condition fixes the momentum trajectory completely, $\mu(t) = 1 - 2\sqrt{\alpha(t)}$, with no tuned hyperparameters (the implementation applies a fixed, never-tuned stability clamp; Section~\ref{sec:multiseed}). This paper asks two questions about that formula, and answers a third one we did not plan to ask.
+Momentum and learning rate are usually tuned as independent hyperparameters. The damped harmonic oscillator model of SGD with momentum~\cite{qian1999momentum} says they should not be: for any learning-rate schedule $\alpha(t)$, the critical damping condition fixes the momentum trajectory, $\mu(t) = 1 - 2\sqrt{\alpha(t)}$. This paper tests that formula as a training schedule, and tests a rule for choosing which layers of a trained model to repair. Both fall short of what we first claimed.
 
-\textbf{Does it work?} Yes, with a quantified trade-off (Section~\ref{sec:multiseed}). Across five random seeds on ResNet-18/CIFAR-10 under a fixed 200-epoch cosine schedule, critical-damping momentum reaches 90\% test accuracy $2.34\times$ faster than the standard constant $\mu = 0.9$ (range $1.71$--$2.86\times$, 5/5 seeds, one-sided paired $t$-test $p=4\times10^{-4}$). The price is real, not seed noise: a final-accuracy deficit of $0.46$~pp ($5/5$ seeds, $p = 0.009$). A short-schedule control (Section~\ref{sec:control}) rules out the schedule-length explanation: physics is faster to 90\% than any compressed baseline of equal final accuracy.
+\textbf{Is the schedule faster?} Than constant $\mu=0.9$ at the same learning rate, yes (Section~\ref{sec:multiseed}). Across five seeds on ResNet-18/CIFAR-10 under a 200-epoch cosine schedule, critical-damping momentum reaches 90\% test accuracy $1.78\times$ sooner by a 5-epoch mean, and finishes $0.46$~pp lower ($5/5$ seeds, $p=0.009$).
 
-\textbf{Can the trade-off be removed?} Yes (Section~\ref{sec:hybrid}). A hybrid recipe---critical damping until 90\% accuracy, then constant $\mu=0.9$---keeps the early speedup and recovers full final accuracy: across five seeds, Hybrid-90 reaches $95.45 \pm 0.05\%$ (statistically indistinguishable from the baseline's $95.49 \pm 0.08\%$) while hitting 90\% in $45.2 \pm 9.5$ epochs---$2.4\times$ faster than baseline, matching pure critical damping. The oscillator intuition explains why: near-critical damping is optimal for fast descent in the early high-curvature landscape, while the underdamped regime's oscillation aids late-stage exploration.
+\textbf{Is critical damping the reason?} No (Section~\ref{sec:elr}). The schedule also lowers the effective step $\alpha/(1-\mu)$, by a factor of five for the first 84 epochs. A pre-registered control that keeps $\mu=0.9$ and lowers the learning rate to the same effective step reaches 90\% sooner than the schedule does, with a similar accuracy cost. Shortening the baseline's schedule to 100 epochs also matches it (Section~\ref{sec:control}).
 
-\textbf{Does gradient attribution on errors select which layers to repair?} No---and version~2 of this paper claimed it does (Section~\ref{sec:exhaustive}). We ran the identical surgical-correction protocol on \emph{all 35 combinations} of 3-of-7 ResNet-18 layer groups. The diagnostically selected triple ranks 11th of 35 (exact $p = 0.31$). Two weaker signals survive: combinations containing the top-ranked layer outperform those without it ($+6.2$ vs $-1.4$ mean net error reduction), and the bottom of the gradient-norm ranking reliably identifies the most \emph{harmful} interventions ($-13$ to $-20$ net errors). Gradient attribution on errors is a harm-avoidance signal, not a selector of optimal repair targets.
+\textbf{Can the accuracy cost be removed by switching back to $\mu=0.9$?} Yes, but the speedup goes with it (Section~\ref{sec:hybrid}). Hybrid-90 falls below the baseline right after its switch and then follows it.
 
-Contributions, in order of the strength of the evidence:
+\textbf{Does gradient attribution on errors select which layers to repair?} No (Section~\ref{sec:exhaustive}). We ran the same surgical-correction protocol on all 35 combinations of 3 of 7 ResNet-18 layer groups. The triple picked by the diagnostic ranks 11th of 35 (exact $p = 0.34$). One weaker signal survives: combinations containing the top-ranked layer do better than those without it ($+6.2$ vs.\ $-1.4$ mean net errors fixed).
+
+Contributions:
 \begin{enumerate}[leftmargin=*,topsep=2pt,itemsep=1pt]
-    \item \textbf{Multi-seed empirical validation} of the tuning-free critical-damping schedule: $2.34\times$ faster to 90\% ($n=5$, one-sided $p=4\times10^{-4}$), with an honest quantification of its final-accuracy cost ($-0.46$~pp, $p=0.009$). The formula is Qian's~\cite{qian1999momentum}; the controlled validation and the trade-off quantification are ours.
-    \item \textbf{The Hybrid-90 recipe}: a practical schedule that dominates both of its parents (fast early convergence of critical damping, full final accuracy of constant momentum).
+    \item \textbf{A controlled test of critical damping as a momentum schedule.} Five seeds, a pre-registered effective-learning-rate control and a short-schedule control show that its early speedup is explained by a smaller effective step.
+    \item \textbf{A measurement lesson.} First-touch milestones overstate speedups at high learning rates, and they fail completely for a schedule that switches on the same event it is scored by (Hybrid-90: $2.43\times$ by first touch, $0.99\times$ by a 5-epoch mean).
     \item \textbf{An exhaustive negative result} on error-gradient layer selection, with the full 35-combination landscape released as a baseline. To our knowledge no prior surgical fine-tuning work reports its selection rule against the complete combinatorial null.
 \end{enumerate}
 
@@ -76,15 +97,15 @@ Contributions, in order of the strength of the evidence:
 % ==============================================================
 \section{Related Work}
 
-\paragraph{ODE models of momentum.} Qian~\cite{qian1999momentum} showed that gradient descent with momentum, in the continuous-time limit near a local minimum, is equivalent to a set of coupled damped harmonic oscillators, and that optimal convergence corresponds to critical damping of each eigencomponent. Su et al.~\cite{su2016differential} derived an ODE for Nesterov's accelerated gradient method. Shi et al.~\cite{shi2022understanding} introduced high-resolution ODEs distinguishing Nesterov's method from heavy-ball momentum. \emph{Our work builds on Qian's model: we derive the critical damping condition as a practical schedule and, more importantly, use damping-regime analysis as the foundation for a diagnostic pipeline.}
+\paragraph{ODE models of momentum.} Qian~\cite{qian1999momentum} showed that gradient descent with momentum, in the continuous-time limit near a local minimum, is equivalent to a set of coupled damped harmonic oscillators, and that optimal convergence corresponds to critical damping of each eigencomponent. Su et al.~\cite{su2016differential} derived an ODE for Nesterov's accelerated gradient method. Shi et al.~\cite{shi2022understanding} introduced high-resolution ODEs distinguishing Nesterov's method from heavy-ball momentum. \emph{Our work takes Qian's critical damping condition as a practical schedule and tests it against controls.}
 
-\paragraph{Learning rate--momentum coupling.} Smith~\cite{smith2017cyclical,smith2018superconvergence} empirically discovered that coupling momentum inversely to learning rate improves convergence (the 1cycle policy). \emph{Difference from our work:} 1cycle approximates the critical damping curve with a piecewise-linear schedule but does not derive the relationship from physics and does not use the framework for diagnostics.
+\paragraph{Learning rate--momentum coupling.} Smith~\cite{smith2017cyclical,smith2018superconvergence} found empirically that coupling momentum inversely to the learning rate improves convergence (the 1cycle policy). \emph{Difference from our work:} 1cycle agrees with critical damping in direction but not in value. At the learning rates Smith uses, the critically damped momentum is far below what 1cycle prescribes. Our comparison arm varies momentum in Smith's manner on our own cosine learning-rate schedule; it is not the full 1cycle policy, which also prescribes the learning rate, so we call it \emph{cyclical momentum}.
 
-\paragraph{Physics-informed optimization.} Karoni et al.~\cite{karoni2026adaptive} independently derive a momentum--learning-rate coupling from Hamiltonian mechanics, obtaining per-parameter adaptive damping (iKFAD, Cubic Damping, CADAM). Their framework is more general: per-parameter friction, cubic damping terms, bridges the Adam--mSGD gap on Transformers. \emph{Difference:} their work is an optimizer; ours is a diagnostic. We compare directly in Section~\ref{sec:exp3} and find that layer-level correction (ours and iKFAD-guided) outperforms their per-parameter correction.
+\paragraph{Physics-informed optimization.} Karoni et al.~\cite{karoni2026adaptive} independently derive a momentum--learning-rate coupling from Hamiltonian mechanics, obtaining per-parameter adaptive damping (iKFAD, Cubic Damping, CADAM). Their framework is more general: it has per-parameter friction and cubic damping terms, and it substantially reduces the Adam--mSGD gap on Transformers. \emph{Difference:} their work is an optimizer. In Section~\ref{sec:exp3} we reuse their friction signal for a purpose their paper does not propose, choosing what to retrain in a trained model.
 
-\paragraph{Adaptive methods.} Adam~\cite{kingma2015adam} and AdamW~\cite{loshchilov2019decoupled} adapt the effective learning rate per parameter using gradient statistics. Polyak~\cite{polyak1964some} introduced the heavy-ball method; Nesterov~\cite{nesterov1983method} proposed a lookahead variant; Sutskever et al.~\cite{sutskever2013importance} established $\mu=0.9$ as a practical default. Wang et al.~\cite{cutkosky2024marginal} show that momentum's marginal value diminishes for small learning rates---consistent with our analysis where $\mu_c \to 1$ as $\alpha \to 0$. Closest to our schedule are momentum \emph{tuners and schedules}: YellowFin~\cite{zhang2017yellowfin} tunes momentum and learning rate jointly from a local quadratic model with a closed-loop controller; Sun et al.~\cite{sun2021adaptive} derive an adaptive momentum from quadratic optimization; Demon~\cite{chen2019demon} decays momentum over training by a fixed rule. \emph{Difference:} all three add machinery (estimators, controllers, or decay hyperparameters), whereas Eq.~\ref{eq:main} is a closed-form function of the existing learning-rate schedule with nothing to estimate or tune. We also note the classical exact result for quadratics---the optimal discrete momentum $\mu^* = (1-\sqrt{\alpha\lambda})^2 = 1 - 2\sqrt{\alpha\lambda} + \alpha\lambda$---of which our schedule is the first-order (small-$\alpha$) approximation at unit curvature; and concurrent work on critically damped momentum near interpolation~\cite{muscarnera2026critical}.
+\paragraph{Adaptive methods.} Adam~\cite{kingma2015adam} and AdamW~\cite{loshchilov2019decoupled} adapt the effective learning rate per parameter using gradient statistics. Polyak~\cite{polyak1964some} introduced the heavy-ball method; Nesterov~\cite{nesterov1983method} proposed a lookahead variant; Sutskever et al.~\cite{sutskever2013importance} established $\mu=0.9$ as a practical default. Wang et al.~\cite{cutkosky2024marginal} show that at small learning rates, when gradient noise dominates, SGD with and without momentum behave similarly. That is a reason to compare momentum schedules at a matched effective step, as we do in Section~\ref{sec:elr}. Closest to our schedule are momentum \emph{tuners and schedules}: YellowFin~\cite{zhang2017yellowfin} tunes momentum and learning rate jointly from a local quadratic model with a closed-loop controller; Sun et al.~\cite{sun2021adaptive} derive an adaptive momentum from quadratic optimization; Demon~\cite{chen2019demon} decays momentum over training by a fixed rule. \emph{Difference:} all three add machinery (estimators, controllers, or decay hyperparameters), whereas Eq.~\ref{eq:main} is a closed-form function of the existing learning-rate schedule. We also note the classical exact result for quadratics---the optimal discrete momentum $\mu^* = (1-\sqrt{\alpha\lambda})^2 = 1 - 2\sqrt{\alpha\lambda} + \alpha\lambda$---of which our schedule is the first-order (small-$\alpha$) approximation at unit curvature; and concurrent work on critically damped momentum near interpolation~\cite{muscarnera2026critical}.
 
-\paragraph{Knowledge editing and model repair.} Meng et al.~\cite{meng2022locating,meng2023memit} developed ROME and MEMIT for locating and editing factual associations in GPT models by modifying MLP weights in specific layers. \emph{Difference:} they edit specific facts via causal tracing; we diagnose general error patterns via gradient norms on misclassified inputs. Zou et al.~\cite{zou2023representation} proposed Representation Engineering, which reads and controls high-level concepts via population-level representations. \emph{Difference:} they identify \emph{directions} in activation space; we identify \emph{layers} where errors concentrate. Lee et al.~\cite{lee2023surgical} showed that surgical fine-tuning of a subset of layers can match or outperform full fine-tuning for distribution shifts. \emph{Difference:} they showed \emph{that} surgical fine-tuning works; we test a principled selection rule for \emph{which layers to target} and show, via an exhaustive 35-combination baseline (Section~\ref{sec:exhaustive}), that it does not outperform random selection --- the rule's reliable signal is harm avoidance. Recent work on hierarchical alignment~\cite{hierarchical2025} decomposes objectives across functionally specialized layer blocks in LLMs.
+\paragraph{Knowledge editing and model repair.} Meng et al.~\cite{meng2022locating,meng2023memit} developed ROME and MEMIT for locating and editing factual associations in GPT models by modifying MLP weights in specific layers. \emph{Difference:} they edit specific facts via causal tracing; we diagnose general error patterns via gradient norms on misclassified inputs. Zou et al.~\cite{zou2023representation} proposed Representation Engineering, which reads and controls high-level concepts via population-level representations. \emph{Difference:} they identify \emph{directions} in activation space; we identify \emph{layers} where errors concentrate. Lee et al.~\cite{lee2023surgical} showed that surgical fine-tuning of a subset of layers can match or outperform full fine-tuning for distribution shifts. They also evaluate gradient-based selection criteria (Auto-RGN, Auto-SNR) that reweight per-layer learning rates. \emph{Difference:} we test a related but discrete rule, computed on misclassified inputs for error repair rather than on shifted data for adaptation, and show with an exhaustive 35-combination baseline (Section~\ref{sec:exhaustive}) that its pick does not outperform random selection. Recent work on hierarchical alignment~\cite{hierarchical2025} decomposes objectives across functionally specialized layer blocks in LLMs.
 
 % ==============================================================
 % 3. BACKGROUND: THE OSCILLATOR MODEL
@@ -131,7 +152,7 @@ The second-order recurrence obtained by eliminating $v_t$ from Eqs.~\ref{eq:sgd_
 \theta_{t+1} - (1+\mu)\,\theta_t + \mu\,\theta_{t-1} = -\alpha\,\nabla\mathcal{L}(\theta_t).
 \label{eq:second_order}
 \end{equation}
-Near a minimum $\theta^*$ we linearize $\nabla\mathcal{L}(\theta) \approx H(\theta - \theta^*) + r(t)$, where $H$ is the local Hessian and $r(t)$ collects the stochastic and anisotropic residual. For an eigenmode of $H$ with curvature $\lambda$, dividing by $\Delta t^2$ and identifying $\gamma = (1-\mu)/\Delta t$ and $\omega^2 = \lambda\alpha/\Delta t^2$ recovers Eq.~\ref{eq:oscillator}, with the residual $r(t)$ playing the role of the external force $F(t)$. Setting $\Delta t = 1$ and unit curvature $\lambda = 1$ gives $\gamma = 1 - \mu$ and $\omega = \sqrt{\alpha}$; Section~\ref{sec:spectral-grounding} discusses the general $\lambda_k$ case. The continuous-time identification is a consistent limit when $1-\mu = O(\Delta t)$ and $\alpha = O(\Delta t^2)$, i.e.\ in the heavy-momentum, small-step regime typical of the schedules studied here.
+Near a minimum $\theta^*$ we linearize $\nabla\mathcal{L}(\theta) \approx H(\theta - \theta^*) + r(t)$, where $H$ is the local Hessian and $r(t)$ collects the stochastic and anisotropic residual. For an eigenmode of $H$ with curvature $\lambda$, dividing by $\Delta t^2$ and identifying $\gamma = (1-\mu)/\Delta t$ and $\omega^2 = \lambda\alpha/\Delta t^2$ recovers Eq.~\ref{eq:oscillator}, with the residual $r(t)$ playing the role of the external force $F(t)$. Setting $\Delta t = 1$ and unit curvature $\lambda = 1$ gives $\gamma = 1 - \mu$ and $\omega = \sqrt{\alpha}$; Section~\ref{sec:spectral-grounding} discusses the general $\lambda_k$ case. The continuous-time identification is a consistent limit when $1-\mu = O(\Delta t)$ and $\alpha = O(\Delta t^2)$, i.e.\ for heavy momentum and small steps. The schedule studied here leaves that regime early in training, where it applies $\mu=0.5$ at $\alpha$ up to $0.1$.
 
 \begin{figure}[t]
 \centering
@@ -162,9 +183,9 @@ Given \emph{any} learning rate schedule $\alpha(t)$, Eq.~\ref{eq:main} determine
 \subsection{Spectral Grounding}
 \label{sec:spectral-grounding}
 
-Equation~\ref{eq:main} sets momentum for a single-mode oscillator with unit curvature. A neural network loss has a spectrum of local curvatures~$\{\lambda_k\}$, so one might ask why a global schedule works at all. Recent work by Olsen et al.~\cite{olsen2026spectra} derives the stochastic dynamics of the squared singular values of weight matrices under SGD, showing that their stationary distribution is heavy-tailed with mass concentrated around a dominant scale that evolves slowly relative to the training trajectory. This gives a principled answer: our global $\mu(t) = 1 - 2\sqrt{\alpha(t)}$ critically damps the \emph{dominant} spectral mode, while sub-dominant modes are left mildly under- or overdamped. The empirical robustness of Eq.~\ref{eq:main} across runs and architectures reflects this separation of scales rather than a coincidence.
+Equation~\ref{eq:main} sets momentum for a single-mode oscillator with unit curvature, while a neural network loss has a spectrum of local curvatures~$\{\lambda_k\}$. For a mode with curvature $\lambda_k$ the schedule gives the damping ratio $\zeta_k = (1-\mu)/(2\sqrt{\lambda_k\alpha}) = 1/\sqrt{\lambda_k}$. Only modes with $\lambda_k = 1$ are critically damped; stiffer modes are underdamped, the stiffest most of all.
 
-The natural refinement is a \emph{per-eigenmode} schedule $\mu_k(t) = 1 - 2\sqrt{\lambda_k(t) \cdot \alpha(t)}$, which critically damps every mode simultaneously. Implementing this requires an online estimate of the Hessian spectrum --- tractable via Lanczos or Hessian-vector products, but nontrivial at scale. We defer the per-eigenmode construction and its joint analysis with Olsen et al.'s SDE to future work (see also Karoni et al.~\cite{karoni2026adaptive} for a related per-parameter perspective). For the remainder of this paper, the global schedule is sufficient: the results in Sections~\ref{sec:exp1} onward show that damping the dominant mode already captures the phenomena of interest, without tuning $\mu$ per layer or per parameter.
+Version 3 argued, citing the heavy-tailed spectra of Olsen et al.~\cite{olsen2026spectra}, that the global schedule critically damps the \emph{dominant} mode. The expression above shows the opposite, and the cited result concerns singular values of weight matrices, not loss curvature. We withdraw the argument. A per-mode schedule $\mu_k(t) = 1 - 2\sqrt{\lambda_k(t)\,\alpha(t)}$ would damp every mode critically, but it needs an online estimate of the Hessian spectrum and we have not tested it (see Karoni et al.~\cite{karoni2026adaptive} for a related per-parameter approach).
 
 \subsection{Qualitative Predictions}
 
@@ -175,46 +196,50 @@ The critical damping condition makes three testable predictions:
     \item \textbf{Competitive final accuracy.} The oscillator model captures macroscopic dynamics but not the fine structure of the loss landscape. Final accuracy should be comparable but not necessarily superior.
 \end{enumerate}
 
-\subsection{Retroactive Explanations of Empirical Heuristics}
+\subsection{Possible Readings of Empirical Heuristics}
 
-Equation~\ref{eq:main} retroactively explains several established practices:
+Equation~\ref{eq:main} is consistent with several established practices. We did not test these readings:
 \begin{itemize}[leftmargin=*,topsep=2pt,itemsep=1pt]
     \item \textbf{Why $\mu = 0.9$ is a common default.} At $\alpha = 0.01$: $\mu_c = 1 - 2\sqrt{0.01} = 0.8$. The value 0.9 is close---slightly underdamped but workable.
-    \item \textbf{Why 1cycle couples momentum inversely to LR.} Higher $\alpha$ requires lower $\mu$ for critical damping. The 1cycle policy~\cite{smith2018superconvergence} approximates this curve.
+    \item \textbf{Why 1cycle couples momentum inversely to LR.} Higher $\alpha$ requires lower $\mu$ for critical damping. The 1cycle policy~\cite{smith2018superconvergence} moves in the same direction, though not to the same values.
     \item \textbf{Why learning rate warmup helps.} Starting with small $\alpha$ gives $\mu_c \approx 1$ (near-zero damping), allowing velocity to build smoothly.
 \end{itemize}
 
 % ==============================================================
 % 4. EXPERIMENT 1: VALIDATING THE PHYSICS
 % ==============================================================
-\section{Experiment 1: Multi-Seed Validation of the Schedule}
+\section{Experiment 1: Multi-Seed Test of the Schedule}
 \label{sec:multiseed}
 \label{sec:exp1}
 
-We test the oscillator model's qualitative predictions across five random seeds (42, 123, 456, 789, 1337). Runs are not bit-deterministic (cuDNN autotuning); repeated runs of the same configuration and seed can differ by a few hundredths of a pp in accuracy and a few epochs in milestones, which accounts for small discrepancies between experiments that reuse a configuration. The headline result is convergence speed ($2.34\times$ to 90\%, all seeds); the schedule also carries a real final-accuracy cost that single-seed experiments cannot distinguish from noise---we quantify both.
+We test the schedule across five random seeds (42, 123, 456, 789, 1337), first against the standard baseline and then against two controls. Runs are not bit-deterministic (cuDNN autotuning); repeated runs of the same configuration and seed can differ by a few hundredths of a pp in accuracy and a few epochs in milestones, which accounts for small discrepancies between experiments that reuse a configuration.
+
+\textbf{How we measure speed.} Between epochs 21 and 100 the baseline's test accuracy moves by $1.9$~pp from one epoch to the next on average, and by up to $9.9$~pp. The first epoch that touches 90\% can therefore be a single spike. We report three milestones: the \emph{first touch} (the only one used in earlier versions), the first epoch at which the \emph{trailing 5-epoch mean} is at least 90\%, and the \emph{last crossing}, after which accuracy never falls below 90\% again. We base conclusions on the 5-epoch mean, which is also the registered endpoint of the control in Section~\ref{sec:elr}.
 
 \subsection{Multi-Seed Results}
 
 \begin{table}[ht]
 \centering
-\caption{Multi-seed results ($n=5$, mean $\pm$ std): ResNet-18/CIFAR-10, 200 epochs, cosine LR $0.1 \to 10^{-4}$. Nesterov and heavy-ball results (3 seeds) in the text.}
+\caption{Multi-seed results ($n=5$, mean $\pm$ std): ResNet-18/CIFAR-10, 200 epochs, cosine LR $0.1 \to 10^{-4}$. The last three columns give epochs to 90\% test accuracy under three definitions. The speedup row is the mean of per-seed ratios. Nesterov and heavy-ball results (3 seeds) are in the text.}
 \label{tab:multiseed}
-\begin{tabular}{@{}lcc@{}}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Method} & \textbf{Best Test Accuracy} & \textbf{Epochs to 90\%} \\
+\textbf{Method} & \textbf{Best Test Acc.} & \textbf{First touch} & \textbf{5-epoch mean} & \textbf{Last crossing} \\
 \midrule
-Baseline ($\mu=0.9$) & \textbf{95.49 $\pm$ 0.08\%} & 107.8 $\pm$ 10.1 \\
-1cycle (Smith) & 95.40 $\pm$ 0.05\% & 101.4 $\pm$ 16.0 \\
-Physics ($\mu=1-2\sqrt{\alpha}$) & 95.02 $\pm$ 0.19\% & \textbf{47.0 $\pm$ 6.4} \\
+Baseline ($\mu=0.9$) & \textbf{95.49 $\pm$ 0.08\%} & 107.8 $\pm$ 10.1 & 118.6 $\pm$ 3.6 & 131.0 $\pm$ 7.0 \\
+Cyclical momentum & 95.40 $\pm$ 0.05\% & 101.4 $\pm$ 16.0 & 123.6 $\pm$ 17.3 & 138.0 $\pm$ 7.9 \\
+Physics ($\mu=1-2\sqrt{\alpha}$) & 95.02 $\pm$ 0.19\% & \textbf{47.0 $\pm$ 6.4} & \textbf{67.2 $\pm$ 6.7} & \textbf{108.8 $\pm$ 9.8} \\
+\midrule
+Physics speedup & --- & $2.34\times$ & $1.78\times$ & $1.21\times$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Speedup.} Physics reaches 90\% before baseline on 5/5 seeds; per-seed speedups are $2.08\times$, $2.86\times$, $2.58\times$, $2.46\times$, $1.71\times$ (mean $2.34\times$, min $1.71\times$). Friedman test across the three methods on epochs-to-90\%: $\chi^2 = 7.60$, $p = 0.022$; paired $t$-test baseline vs.\ physics: $t = 9.24$, one-sided $p = 4\times10^{-4}$ (two-sided $8\times10^{-4}$) (Wilcoxon $p = 0.031$, the exact floor at $n=5$).
+\textbf{Speedup over the baseline.} By the 5-epoch mean, physics reaches 90\% before the baseline on 5/5 seeds, with per-seed speedups of $1.90\times$, $1.80\times$, $1.58\times$, $1.69\times$ and $1.92\times$ for seeds 42, 123, 456, 789 and 1337 (mean $1.78\times$; paired $t$-test $t=22.4$, two-sided $p=2\times10^{-5}$). By the last crossing the advantage shrinks to $1.21\times$ and holds on 4/5 seeds. The advantage in accuracy is largest early (about 6~pp around epoch 20, 4~pp around epoch 80) and is gone by epoch 160.
 
-\textbf{The accuracy cost is real.} Physics finishes below baseline on 5/5 seeds ($\Delta = 0.46$~pp, paired $t$-test $p = 0.009$). An earlier version of this paper described this gap as ``within seed-to-seed variance''; the multi-seed data refutes that wording. The deficit is a property of the schedule---near-critical damping suppresses the late-training oscillation that helps escape shallow minima---and it motivates the hybrid recipe of Section~\ref{sec:hybrid}, which removes it.
+\textbf{The accuracy cost is real.} Physics finishes below baseline on 5/5 seeds ($\Delta = 0.46$~pp, paired $t$-test $p = 0.009$). We earlier attributed this to near-critical damping suppressing late oscillation that helps escape shallow minima. Section~\ref{sec:elr} does not support that reading: a low learning rate with $\mu=0.9$ throughout shows a similar deficit.
 
-\textbf{Momentum alternatives do not explain the speedup.} On 3 seeds, Nesterov momentum ($\mu=0.9$) matches baseline accuracy (95.45--95.62\%) with no early speedup (94--106 epochs to 90\%), and heavy-ball $\mu=0.95$ is worse on both axes (94.85--94.98\%, 139--145 epochs).
+\textbf{Other momentum settings.} On 3 seeds, Nesterov momentum ($\mu=0.9$) matches baseline accuracy (95.45--95.62\%) with no speedup ($0.99\times$ by the 5-epoch mean), and heavy-ball $\mu=0.95$ is worse on both axes (94.85--94.98\%, $0.78\times$).
 
 \subsection{Short-Schedule Control}
 \label{sec:control}
@@ -223,21 +248,68 @@ The comparison above holds the 200-epoch cosine schedule fixed for all methods, 
 
 \begin{table}[ht]
 \centering
-\caption{Short-schedule control ($n=3$ seeds each) versus physics under the 200-epoch schedule ($n=5$). Compressed baselines trade final accuracy for speed; physics Pareto-dominates the accuracy-matched baseline.}
+\caption{Short-schedule control ($n=3$ seeds each) versus physics under the 200-epoch schedule ($n=5$). Epochs to 90\% test accuracy by first touch and by the trailing 5-epoch mean.}
 \label{tab:control}
-\begin{tabular}{@{}lcc@{}}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-\textbf{Configuration} & \textbf{Epochs to 90\%} & \textbf{Best Test Accuracy} \\
+\textbf{Configuration} & \textbf{First touch} & \textbf{5-epoch mean} & \textbf{Best Test Accuracy} \\
 \midrule
-Baseline, $T{=}60$ & 38.7 $\pm$ 0.6 & 94.55 $\pm$ 0.02\% \\
-\textbf{Physics, $T{=}200$} & \textbf{47.0 $\pm$ 6.4} & \textbf{95.02 $\pm$ 0.19\%} \\
-Baseline, $T{=}100$ & 58.3 $\pm$ 3.2 & 94.98 $\pm$ 0.07\% \\
-Baseline, $T{=}200$ & 107.8 $\pm$ 10.1 & 95.49 $\pm$ 0.08\% \\
+Baseline, $T{=}60$ & 38.7 $\pm$ 0.6 & 42.0 $\pm$ 1.0 & 94.55 $\pm$ 0.02\% \\
+Baseline, $T{=}100$ & 58.3 $\pm$ 3.2 & 63.0 $\pm$ 2.0 & 94.98 $\pm$ 0.07\% \\
+Physics, $T{=}200$ & 47.0 $\pm$ 6.4 & 67.2 $\pm$ 6.7 & 95.02 $\pm$ 0.19\% \\
+Baseline, $T{=}200$ & 107.8 $\pm$ 10.1 & 118.6 $\pm$ 3.6 & 95.49 $\pm$ 0.08\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Compressing the schedule is not free: the $T{=}60$ baseline reaches 90\% in 39 epochs but caps at 94.55\%---$0.47$~pp \emph{below} physics and $0.93$~pp below the full baseline (computed from unrounded means; the rounded table values give $0.94$). At matched final accuracy the ordering is unambiguous: the $T{=}100$ baseline achieves the same $\approx$95.0\% as physics but needs 58 epochs to reach 90\% versus physics' 47. \textbf{Physics Pareto-dominates the accuracy-matched compressed baseline}, and Hybrid-90 (Section~\ref{sec:hybrid}) dominates the full 200-epoch baseline the same way: equal final accuracy, roughly half the epochs to 90\%. The speedup is a property of the momentum schedule, not of schedule length.
+Version 3 used first touches here and concluded that physics Pareto-dominates the $T{=}100$ baseline. By the 5-epoch mean it does not. The $T{=}100$ baseline reaches 90\% in 63.0 epochs and physics in 67.2, at the same final accuracy (94.98\% and 95.02\%). On the three shared seeds the baseline is level once and ahead twice (61 vs.\ 61, 65 vs.\ 69, 63 vs.\ 76 epochs), and it finishes training in half the epochs. A practitioner who wants this trade-off can get it by shortening the ordinary schedule.
+
+\subsection{Effective-Learning-Rate Control}
+\label{sec:elr}
+
+\textbf{Why it is needed.} The schedule changes two things at once. While its clamp binds (epochs 1--84) it applies $\mu = 0.5$, so its effective step $\alpha/(1-\mu)$ is $2\alpha$, against $10\alpha$ for $\mu=0.9$: five times smaller. The comparisons above cannot tell critical damping from a smaller step.
+
+\textbf{Design.} The protocol, endpoints and verdict rules were committed before any run (commit \texttt{bee616d}; a hardware amendment, \texttt{dbd1336}, also precedes the first run). Each of five seeds trains four arms in one session on the same GPU:
+\begin{itemize}[leftmargin=*,topsep=2pt,itemsep=1pt]
+    \item \textbf{Baseline:} $\mu=0.9$, cosine learning rate $0.1 \to 10^{-4}$.
+    \item \textbf{Physics:} $\mu = \text{clamp}(1-2\sqrt{\alpha}, 0.5, 0.99)$, the same learning rate.
+    \item \textbf{Matched step:} $\mu=0.9$, learning rate $0.1\,\alpha/(1-\mu_{\text{physics}})$, which gives the same $\alpha/(1-\mu)$ as physics at every epoch.
+    \item \textbf{Low learning rate:} $\mu=0.9$, the cosine schedule multiplied by $0.2$.
+\end{itemize}
+We hold out 5{,}000 training images and measure speed on them, so models train on 45{,}000 images and absolute numbers are not comparable with Table~\ref{tab:multiseed}. The registered speed endpoint is the first epoch at which the trailing 5-epoch mean of validation accuracy is at least 90\%. Final accuracy is the mean test accuracy of the last 5 epochs. Ratios are geometric means of per-seed ratios with 90\% $t$-intervals on the log scale.
+
+\begin{table}[ht]
+\centering
+\caption{Effective-learning-rate control ($n=\bsN$ seeds, mean $\pm$ std). Epochs to 90\% validation accuracy, speedup over the baseline by the 5-epoch mean, and final test accuracy.}
+\label{tab:elr}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Arm} & \textbf{5-epoch mean} & \textbf{Speedup} & \textbf{Last crossing} & \textbf{Final Test Acc.} \\
+\midrule
+Baseline & $\bsBaseMean$ & --- & $\bsBaseLast$ & $\bsBaseAcc\%$ \\
+Physics & $\bsPhysMean$ & $\bsRPhysBase\times$ & $\bsPhysLast$ & $\bsPhysAcc\%$ \\
+Matched step & $\bsMatchMean$ & $\bsRMatchBase\times$ & $\bsMatchLast$ & $\bsMatchAcc\%$ \\
+Low learning rate & $\bsLowMean$ & $\bsRLowBase\times$ & $\bsLowLast$ & $\bsLowAcc\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_bs14.pdf}
+\caption{Validation accuracy in the effective-learning-rate control, as a trailing 5-epoch mean. Lines are means over $\bsN$ seeds and bands span the seeds. The two controls have identical settings through epoch 84.}
+\label{fig:elr}
+\end{figure}
+
+\textbf{Speed.} Physics is faster than the baseline ($\bsRPhysBase\times$, 90\% interval $[\bsRPhysBaseCI]$), which repeats the result of Section~\ref{sec:multiseed}. The matched-step control is faster still ($\bsRMatchBase\times$, $[\bsRMatchBaseCI]$). Compared directly, the control reaches 90\% $\bsRMatchPhys\times$ sooner than physics ($[\bsRMatchPhysCI]$; per seed $\bsRMatchPhysSeeds$). In the registered direction this ratio is $\bsRPrereg$ $[\bsRPreregCI]$, and the registered verdict is \textsc{\bsVerdict}. The order does not depend on the milestone: by the last crossing the control leads by $\bsRLastMatchPhys\times$ $[\bsRLastMatchPhysCI]$, and by first touch by $\bsRTouchMatchPhys\times$ $[\bsRTouchMatchPhysCI]$.
+
+The low-learning-rate arm agrees ($\bsRLowBase\times$ over the baseline), but it is not separate evidence on speed. Through epoch 84 its settings are identical to the matched-step arm's, and both pass 90\% before that. The difference between the two shows run-to-run variation.
+
+\textbf{Final accuracy.} All three faster arms finish below the baseline: physics by $\bsDPhysBase$~pp $[\bsDPhysBaseCI]$, matched step by $\bsDMatchBase$~pp $[\bsDMatchBaseCI]$, low learning rate by $\bsDLowBase$~pp $[\bsDLowBaseCI]$. Physics minus matched step is $\bsDPhysMatch$~pp $[\bsDPhysMatchCI]$ (registered verdict: \textsc{\bsAccVerdict}).
+
+\textbf{What this means.} On this task, the early speedup of the schedule and its accuracy cost are what a smaller effective step gives. Critical damping is not needed to explain them, and lowering the learning rate at $\mu=0.9$ is the faster way to get the same trade-off. We have not tested why physics is slower than its control. One possibility is that at $\mu=0.5$ the update averages over fewer gradients while the raw learning rate stays high, which makes the iterates noisier. An exploratory measure is consistent with this: over epochs 1--60, validation accuracy changes from one epoch to the next by $\bsMatchOsc$~pp on average in the matched-step arm, $\bsPhysOsc$~pp in physics and $\bsBaseOsc$~pp in the baseline.
+
+\textbf{What this does not show.} The control covers one model, one dataset and one learning-rate schedule. It does not show that momentum and learning rate are interchangeable in general. We did not run it for the VGG-16 and CIFAR-100 results of Section~\ref{sec:generalization}.
 
 \medskip
 The remainder of this section reports the original single-seed (seed 42) experiment in detail, which the multi-seed run replicates.
@@ -254,20 +326,20 @@ The remainder of this section reports the original single-seed (seed 42) experim
 
 \begin{table}[ht]
 \centering
-\caption{Experimental conditions. All share the same cosine learning rate schedule.}
+\caption{Experimental conditions. All share the same cosine learning rate schedule. ``Tuned Params'' counts values chosen for this task; the clamp bounds $(0.5, 0.99)$ of the physics arm are fixed constants of the method.}
 \label{tab:conditions}
 \begin{tabular}{@{}lcc@{}}
 \toprule
-\textbf{Condition} & \textbf{Momentum Schedule} & \textbf{Free Params} \\
+\textbf{Condition} & \textbf{Momentum Schedule} & \textbf{Tuned Params} \\
 \midrule
 Baseline & $\mu = 0.9$ (constant) & 1 \\
-1cycle~\cite{smith2018superconvergence} & $\mu$: linear $0.95{\to}0.85$ over the first half, back to $0.95$ over the second & 2 \\
-Physics (ours) & $\mu(t) = \text{clamp}(1 - 2\sqrt{\alpha(t)},\; 0.5,\; 0.99)$ & \textbf{0} \\
+Cyclical momentum~\cite{smith2018superconvergence} & $\mu$: linear $0.95{\to}0.85$ to mid-training, back to $0.95$ after & 2 \\
+Physics (ours) & $\mu(t) = \text{clamp}(1 - 2\sqrt{\alpha(t)},\; 0.5,\; 0.99)$ & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Clamping.} The physics momentum is clamped to $[0.5, 0.99]$ for numerical stability. At $\alpha_{\max}=0.1$, the raw formula gives $\mu \approx 0.37$, clamped to $0.50$; at $\alpha_{\min}=10^{-4}$, $\mu = 0.98$, within bounds. The clamp bounds are fixed a priori and were never tuned; we count them as part of the method definition rather than free parameters, and Table~\ref{tab:conditions} reflects tuned parameters. Incidentally, the exact discrete critical momentum for a unit-curvature quadratic is $(1-\sqrt{\alpha})^2 = 1 - 2\sqrt{\alpha} + \alpha$, which at $\alpha_{\max}=0.1$ equals $0.4675$ --- so the clamp at $0.50$ keeps the applied momentum closer to the exact discrete value than the first-order formula itself during the high-LR phase. This means the physics model is \emph{not} perfectly critically damped during the high-LR phase (approximately epochs 1--84, where $\alpha > 0.063$ under the 200-epoch cosine schedule): it is slightly underdamped due to clamping. However, the deviation is much smaller than the baseline's ($\Delta\mu = +0.13$ vs.\ $+0.53$ at epoch~1). See Figure~\ref{fig:momentum}.
+\textbf{Clamping.} The physics momentum is clamped to $[0.5, 0.99]$ for numerical stability. At $\alpha_{\max}=0.1$, the raw formula gives $\mu \approx 0.37$, clamped to $0.50$; at $\alpha_{\min}=10^{-4}$, $\mu = 0.98$, within bounds. The clamp bounds are fixed a priori and were never tuned; we count them as part of the method definition. The lower bound is active for the first 84 of 200 epochs, which is where physics reaches 90\% on every seed, so the early behavior reported here is that of $\mu=0.5$ rather than of the formula itself. Incidentally, the exact discrete critical momentum for a unit-curvature quadratic is $(1-\sqrt{\alpha})^2 = 1 - 2\sqrt{\alpha} + \alpha$, which at $\alpha_{\max}=0.1$ equals $0.4675$ --- so the clamp at $0.50$ keeps the applied momentum closer to the exact discrete value than the first-order formula itself during the high-LR phase. This means the physics model is \emph{not} perfectly critically damped during the high-LR phase (approximately epochs 1--84, where $\alpha > 0.063$ under the 200-epoch cosine schedule): it is slightly underdamped due to clamping. However, the deviation is much smaller than the baseline's ($\Delta\mu = +0.13$ vs.\ $+0.53$ at epoch~1). See Figure~\ref{fig:momentum}.
 
 \subsection{Results: Final Accuracy}
 
@@ -280,7 +352,7 @@ Physics (ours) & $\mu(t) = \text{clamp}(1 - 2\sqrt{\alpha(t)},\; 0.5,\; 0.99)$ &
 \textbf{Method} & \textbf{Best Test Accuracy} & \textbf{Training Time (s)} \\
 \midrule
 Baseline ($\mu=0.9$) & \textbf{95.45\%} & 5{,}105 \\
-1cycle (Smith) & 95.34\% & 5{,}095 \\
+Cyclical momentum & 95.34\% & 5{,}095 \\
 Physics ($\mu=1-2\sqrt{\alpha}$) & 95.04\% & 5{,}121 \\
 \bottomrule
 \end{tabular}
@@ -291,7 +363,7 @@ All three methods achieve comparable accuracy within 0.41 percentage points on t
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_convergence.pdf}
-\caption{Test accuracy during training (seed 42; multi-seed statistics in Table~\ref{tab:multiseed}). The physics method (green) converges fastest to intermediate thresholds, reaching 90\% at epoch~51 versus epoch~106 (baseline) and epoch~112 (1cycle). All methods converge to comparable final accuracy.}
+\caption{Test accuracy during training (seed 42; multi-seed statistics in Table~\ref{tab:multiseed}). The physics method (green) first touches 90\% at epoch~51, versus epoch~106 (baseline) and epoch~112 (cyclical momentum), and drops below it several times afterwards. Section~\ref{sec:elr} shows that lowering the learning rate has the same effect.}
 \label{fig:convergence}
 \end{figure}
 
@@ -299,20 +371,20 @@ All three methods achieve comparable accuracy within 0.41 percentage points on t
 
 \begin{table}[ht]
 \centering
-\caption{Epochs to reach accuracy thresholds (seed 42). The physics method shows a $2.1\times$ speedup at 90\%; the multi-seed mean is $2.34\times$ (Table~\ref{tab:multiseed}).}
+\caption{First epoch at which each accuracy threshold is touched (seed 42). First touches overstate the speedup; Table~\ref{tab:multiseed} gives the averaged milestones over five seeds.}
 \label{tab:convergence}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 \textbf{Method} & \textbf{80\%} & \textbf{85\%} & \textbf{90\%} & \textbf{92\%} & \textbf{95\%} \\
 \midrule
 Baseline & 10 & 26 & 106 & 140 & 174 \\
-1cycle & 6 & 14 & 112 & 147 & 160 \\
+Cyclical momentum & 6 & 14 & 112 & 147 & 160 \\
 \textbf{Physics} & \textbf{7} & \textbf{13} & \textbf{51} & \textbf{101} & 190 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The physics method reaches 90\% accuracy at epoch~51---a \textbf{$2.1\times$ speedup} over baseline (epoch~106) and $2.2\times$ over 1cycle (epoch~112). This is consistent with the oscillator model's prediction that critical damping produces the shortest settling time. Note the plateau cost is visible on this seed too: physics reaches 95\% last (epoch~190).
+On this seed the physics method first touches 90\% at epoch~51, against 106 for the baseline and 112 for cyclical momentum. The plateau cost is visible as well: physics reaches 95\% last (epoch~190).
 
 \begin{table}[ht]
 \centering
@@ -323,7 +395,7 @@ The physics method reaches 90\% accuracy at epoch~51---a \textbf{$2.1\times$ spe
 \textbf{Method} & \textbf{Epoch 1} & \textbf{Epoch 10} & \textbf{Epoch 50} \\
 \midrule
 Baseline & 39.27\% & 82.36\% & 83.62\% \\
-1cycle & \textbf{56.31\%} & \textbf{83.83\%} & 83.17\% \\
+Cyclical momentum & \textbf{56.31\%} & \textbf{83.83\%} & 83.17\% \\
 Physics & 50.99\% & 82.82\% & \textbf{87.07\%} \\
 \bottomrule
 \end{tabular}
@@ -331,11 +403,11 @@ Physics & 50.99\% & 82.82\% & \textbf{87.07\%} \\
 
 \subsection{Prediction Verification}
 
-The three qualitative predictions hold as follows:
+Against the baseline alone, the three qualitative predictions fare as follows:
 \begin{enumerate}[leftmargin=*,topsep=2pt,itemsep=1pt]
-    \item \textbf{Fastest early convergence---confirmed.} Physics reaches 90\% in approximately half the epochs of baseline (multi-seed: $2.34\times$).
-    \item \textbf{Reduced oscillation---partially confirmed.} Test accuracy is not strictly monotone for any method at this scale; physics shows smaller epoch-to-epoch oscillation than baseline during epochs 1--60 (mean $|\Delta\text{acc}|$ 2.23 vs.\ 2.57~pp; largest single-epoch drop 5.25 vs.\ 7.22~pp on seed 42).
-    \item \textbf{Competitive final accuracy---confirmed with a caveat.} The single-seed gap looks like noise, but the multi-seed analysis shows a systematic $-0.46$~pp deficit ($p=0.009$), which the hybrid recipe removes (Section~\ref{sec:hybrid}).
+    \item \textbf{Fastest early convergence: not supported.} Physics is faster than the baseline, but slower than a control with the same effective step and $\mu=0.9$ (Section~\ref{sec:elr}).
+    \item \textbf{Reduced oscillation: partially supported.} Test accuracy is not strictly monotone for any method at this scale; physics shows smaller epoch-to-epoch oscillation than baseline during epochs 1--60 (mean $|\Delta\text{acc}|$ 2.23 vs.\ 2.57~pp; largest single-epoch drop 5.25 vs.\ 7.22~pp on seed 42). The matched-step control oscillates less than physics (Section~\ref{sec:elr}), so this too does not need critical damping.
+    \item \textbf{Competitive final accuracy: supported with a caveat.} The single-seed gap looks like noise, but the multi-seed analysis shows a systematic $-0.46$~pp deficit ($p=0.009$).
 \end{enumerate}
 
 \subsection{Damping Regime Analysis}
@@ -358,15 +430,15 @@ For each epoch, we classify the regime by comparing the actual momentum $\mu$ to
 \textbf{Method} & \textbf{Underdamped} & \textbf{Critical} & \textbf{Overdamped} \\
 \midrule
 Baseline ($\mu=0.9$) & 169 (84.5\%) & 21 (10.5\%) & 10 (5\%) \\
-1cycle (Smith) & 175 (87.5\%) & 25 (12.5\%) & 0 (0\%) \\
+Cyclical momentum & 175 (87.5\%) & 25 (12.5\%) & 0 (0\%) \\
 \textbf{Physics} & \textbf{66 (33\%)} & \textbf{134 (67\%)} & \textbf{0 (0\%)} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-All rows classify the momentum \emph{actually applied} (i.e., after clamping for physics). The baseline operates in the underdamped regime for \textbf{85\% of training}---the standard configuration ($\mu=0.9$) spends the vast majority of training oscillating rather than converging optimally. Physics is never overdamped and is within the critical band for the final 134 epochs (67\%); during the clamped early phase it is mildly underdamped with $|\Delta\mu| \leq 0.13$---four times closer to critical than the baseline's $\Delta\mu = +0.53$ at epoch~1.
+All rows classify the momentum \emph{actually applied} (i.e., after clamping for physics). The baseline operates in the underdamped regime for \textbf{85\% of training}. Physics is never overdamped and is within the critical band for the final 134 epochs (67\%); during the clamped early phase it is mildly underdamped with $|\Delta\mu| \leq 0.13$---four times closer to critical than the baseline's $\Delta\mu = +0.53$ at epoch~1.
 
-\textbf{Why this matters for diagnostics.} The damping regime analysis is not just a training diagnostic---it is the \emph{foundation} for the error-localization pipeline in Section~\ref{sec:exp2}. The fact that the baseline is heavily underdamped suggests that its learned representations may be suboptimal in specific layers, which we can now identify and correct.
+These labels describe the schedules. They do not explain the results: the baseline, underdamped for most of training, has the best final accuracy, and the matched-step control reaches 90\% first while keeping $\mu=0.9$ (Section~\ref{sec:elr}).
 
 % ==============================================================
 % 4b. GENERALIZATION ACROSS ARCHITECTURE AND DATASET (v3)
@@ -374,14 +446,14 @@ All rows classify the momentum \emph{actually applied} (i.e., after clamping for
 \section{Generalization Across Architecture and Dataset}
 \label{sec:generalization}
 
-The multi-seed validation (Section~\ref{sec:exp1}) establishes the schedule on
-ResNet-18/CIFAR-10. Two natural objections remain: the effect could depend on
-the skip-connection structure of residual networks, and it could depend on the
-dataset. We address both with a matched training protocol (200-epoch cosine
-learning-rate schedule $0.1 \to 10^{-4}$, weight decay $5\times10^{-4}$, batch
-size 128, three seeds); minor per-experiment implementation differences (cosine
-phase convention, dataset normalization constants) are documented in the
-released code.
+The multi-seed comparison (Section~\ref{sec:exp1}) covers ResNet-18 on CIFAR-10. Here
+we repeat the comparison with the baseline on an architecture without skip connections and
+on a second dataset, with a matched training protocol (200-epoch cosine learning-rate schedule
+$0.1 \to 10^{-4}$, weight decay $5\times10^{-4}$, batch size 128, three seeds). Minor
+per-experiment implementation differences (cosine phase convention, dataset normalization
+constants) are documented in the released code. These experiments have \emph{no}
+effective-learning-rate control, so they show where the schedule beats $\mu=0.9$ at the same
+learning rate, not why.
 
 \subsection{Architecture: VGG-16 Without Skip Connections}
 \label{sec:gen-vgg}
@@ -393,30 +465,24 @@ CIFAR-10 (global average pooling, single linear head).
 
 \begin{table}[h]
 \centering
-\caption{VGG-16(BN)/CIFAR-10, three seeds. Epochs to 90\% test accuracy and
-best accuracy; speedup is per-seed $\text{ep}_{\text{baseline}} /
-\text{ep}_{\text{physics}}$.}
+\caption{VGG-16(BN)/CIFAR-10, three seeds. Epochs to 90\% test accuracy by first touch and by the trailing 5-epoch mean; speedups are means of per-seed ratios to the baseline.}
 \label{tab:vgg}
 \begin{tabular}{lccc}
 \toprule
-Method & Best acc (mean$\pm$std) & Epochs$\to$90\% & Speedup \\
+Method & Best acc (mean$\pm$std) & First touch & 5-epoch mean \\
 \midrule
-Baseline ($\mu=0.9$) & $94.01 \pm 0.28\%$ & $128.7 \pm 8.4$ & --- \\
-Physics ($\mu = 1-2\sqrt{\alpha}$) & $93.64 \pm 0.07\%$ & $75.7 \pm 6.7$ & $1.72\times$ \\
+Baseline ($\mu=0.9$) & $94.01 \pm 0.28\%$ & $128.7 \pm 8.4$ & $142.7 \pm 7.5$ \\
+Physics ($\mu = 1-2\sqrt{\alpha}$) & $93.64 \pm 0.07\%$ & $75.7 \pm 6.7$ ($1.72\times$) & $96.3 \pm 14.6$ ($1.50\times$) \\
+Hybrid-90 (Section~\ref{sec:hybrid}) & $94.16 \pm 0.13\%$ & $78.0 \pm 4.0$ ($1.66\times$) & $144.0 \pm 2.6$ ($0.99\times$) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The speedup replicates on an architecture with no skip connections
-($1.72\times$ to 90\% on average; per-seed $1.91/1.80/1.43\times$, 3/3 seeds,
-paired $t=6.15$, $\mathrm{df}=2$, two-sided $p=0.026$), and the early-training
-advantage is larger still (up to $4.9\times$ to 85\% on individual seeds). The
-best-accuracy deficit of the pure physics schedule also replicates ($-0.07$ to
-$-0.61$~pp), consistent with the ResNet-18 result: the fast-early/slow-top
-profile is a property of the schedule, not of the architecture. We did not run
-a hybrid arm on VGG; given that both the speedup and the deficit replicate, we
-expect the Hybrid-90 recipe (Section~\ref{sec:hybrid}) to transfer, but this
-remains to be validated directly.
+The speedup over the baseline is present without skip connections: $1.50\times$ by the 5-epoch
+mean on 3/3 seeds (per seed $1.33$--$1.66\times$), falling to $1.11\times$ by the last crossing. The
+best-accuracy deficit of the physics schedule also appears ($-0.07$ to $-0.61$~pp). A
+pre-registered Hybrid-90 arm (commit \texttt{4081317}) met its registered bound on final accuracy
+on 3/3 seeds, but it keeps no speedup beyond the first touch that triggers its switch.
 
 \subsection{Dataset: CIFAR-100}
 \label{sec:gen-c100}
@@ -428,34 +494,32 @@ reported alongside in the released data.
 
 \begin{table}[h]
 \centering
-\caption{ResNet-18/CIFAR-100, three seeds. Milestone = epochs to reach 95\% of
-the baseline's final best top-1 accuracy.}
+\caption{ResNet-18/CIFAR-100, three seeds. Milestone = 95\% of the baseline's final best top-1 accuracy, by first touch and by the trailing 5-epoch mean. Hybrid-$x$ switches from physics to $\mu=0.9$ when test accuracy first touches $x\%$.}
 \label{tab:c100}
 \begin{tabular}{lccc}
 \toprule
-Method & Best acc (mean$\pm$std) & Epochs$\to$milestone & Speedup \\
+Method & Best acc (mean$\pm$std) & First touch & 5-epoch mean \\
 \midrule
-Baseline ($\mu=0.9$) & $78.77 \pm 0.33\%$ & $152.7 \pm 1.2$ & --- \\
-Physics ($\mu = 1-2\sqrt{\alpha}$) & $77.07 \pm 0.06\%$ & $134.3 \pm 3.5$ & $1.14\times$ \\
+Baseline ($\mu=0.9$) & $78.77 \pm 0.33\%$ & $152.7 \pm 1.2$ & $155.0 \pm 1.0$ \\
+Physics ($\mu = 1-2\sqrt{\alpha}$) & $77.07 \pm 0.06\%$ & $134.3 \pm 3.5$ ($1.14\times$) & $136.7 \pm 3.1$ ($1.13\times$) \\
+Hybrid-70 & $77.70 \pm 0.60\%$ & $156.3 \pm 1.2$ ($0.98\times$) & $158.7 \pm 1.5$ ($0.98\times$) \\
+Hybrid-74 (pre-registered) & $76.86 \pm 0.18\%$ & $153.7 \pm 10.1$ ($1.00\times$) & $162.0 \pm 1.0$ ($0.96\times$) \\
+Hybrid-75 & $76.80 \pm 0.46\%$ & $136.0 \pm 6.9$ ($1.12\times$) & $164.0 \pm 3.0$ ($0.95\times$) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-On CIFAR-100 the effect is smaller: the early-training speedup persists
-(reaching 60\% top-1 accuracy $2.2$--$2.9\times$ faster and 65\%
-$2.3$--$3.9\times$ faster than the baseline), but the pure schedule pays a
-larger final-accuracy cost ($-1.70$~pp on average, 3/3 seeds), which compresses
-the accuracy-matched milestone gain to $1.14\times$ (0/3 seeds above
-$1.3\times$). The milestone is threshold-sensitive in the direction one would
-expect from the deficit: at 97\% of the baseline's best accuracy the pure
-schedule is no faster ($0.99\times$ mean), and at $98\%$ it fails to reach the milestone on two of three seeds and is
-slower than the baseline on the third --- at the top end, the accuracy cost
-dominates the early speed. We therefore scope the speedup claim to the settings where it is
-demonstrated --- CIFAR-10 across two architecture families --- and report the
-CIFAR-100 result as a boundary of applicability. We note that this boundary
-\emph{strengthens} the case for the hybrid recipe: the harder the dataset, the
-more of the schedule's value lies in its early phase, which is exactly the
-phase the hybrid keeps. Validating Hybrid-90 on CIFAR-100 is future work.
+On CIFAR-100 the effect is smaller. Physics is ahead early (by the 5-epoch mean it reaches 60\%
+top-1 accuracy $2.6$--$4.0\times$ sooner and 65\% $1.9$--$2.4\times$ sooner than the baseline), but
+it pays a larger final-accuracy cost ($-1.70$~pp on average, 3/3 seeds), and at 95\% of the
+baseline's best accuracy the gain is $1.13\times$. At higher thresholds it disappears: at 97\% of the
+baseline's best accuracy physics is slower ($0.95\times$), and at 98\% it misses the threshold on two
+of three seeds.
+
+Version 3 suggested that this boundary strengthens the case for the hybrid recipe. We tested
+that and it is wrong. The pre-registered Hybrid-74 arm (commit \texttt{4081317}, threshold fixed before
+launch) ends $1.91$~pp below the baseline and below pure physics on 3/3 seeds, and failed its
+registered bound. None of the three switch points keeps a speedup by the 5-epoch mean.
 
 % ==============================================================
 % 5. EXPERIMENT 2: THE DIAGNOSTIC PIPELINE
@@ -463,7 +527,7 @@ phase the hybrid keeps. Validating Hybrid-90 on CIFAR-100 is future work.
 \section{Experiment 2: The Diagnostic Pipeline}
 \label{sec:exp2}
 
-This section describes the surgical-correction protocol and the original (version~2) experiment. \textbf{Reader note (v3):} the layer-\emph{selection} interpretation of this experiment is refuted by the exhaustive baseline of Section~\ref{sec:exhaustive}---the selected triple performs no better than a random 3-of-7 pick. The protocol itself, its reproducibility, and the attribution ranking remain valid and are prerequisites for Section~\ref{sec:exhaustive}.
+This section describes the surgical-correction protocol and the original (version~2) experiment. \textbf{Reader note:} the layer-\emph{selection} interpretation of this experiment is refuted by the exhaustive baseline of Section~\ref{sec:exhaustive}: the selected triple performs no better than a random 3-of-7 pick. The protocol is described here because Section~\ref{sec:exhaustive} depends on it.
 
 \subsection{Hypotheses}
 
@@ -488,13 +552,13 @@ We compute per-image predictions for all three models on the 10{,}000-image CIFA
 Common errors (all 3 methods wrong) & 215 \\
 Only baseline wrong & 104 \\
 Only physics wrong & 138 \\
-Only 1cycle wrong & 96 \\
+Only cyclical momentum wrong & 96 \\
 Physics correct, baseline wrong & 172 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The 172 images correctly classified by the physics model but not by the baseline provide direct evidence that optimization trajectory affects learned representations (H3~confirmed). These are not random differences: they cluster around specific feature confusions, as shown below.
+The 172 images correctly classified by the physics model but not by the baseline are consistent with H3, but they do not establish it: we did not compare two baseline models trained with different seeds, which would also disagree on some images.
 
 \subsection{Step 2 --- Localize: Gradient Attribution on Misclassified Images}
 
@@ -519,7 +583,7 @@ We compute per-layer gradient norms on the baseline model's 452 misclassified te
 \end{tabular}
 \end{table}
 
-\textbf{Result (H1 confirmed).} Gradient norms concentrate in three layers (\texttt{layer3}, \texttt{conv1}, \texttt{layer2}), with a $12.3\times$ ratio between the highest (\texttt{layer3}: 10.56) and lowest (\texttt{fc}: 0.86) layers, and a $1.15\times$ ratio between the third-highest problem layer and the fourth-highest normal layer. The distribution is sparse, not uniform---the pipeline produces a clear cut between ``sick'' and ``healthy'' layers.
+\textbf{Result (H1 partly supported).} The three highest norms are in \texttt{layer3}, \texttt{conv1} and \texttt{layer2}, with a $12.3\times$ ratio between the highest (\texttt{layer3}: 10.56) and lowest (\texttt{fc}: 0.86) layers, and a $1.15\times$ ratio between the third-highest problem layer and the fourth-highest normal layer. The distribution is not uniform, but the cut between flagged and normal layers is a small step in a gradual ranking.
 
 \subsection{Step 3 --- Diagnose: Error Taxonomy}
 
@@ -544,11 +608,11 @@ frog & dog & \texttt{layer3} & Color confusion \\
 \end{tabular}
 \end{table}
 
-Each error has a \emph{causal explanation}: \texttt{conv1} confuses based on texture (brown $\to$ dog, green $\to$ bird); \texttt{layer2} confuses based on shape (compact silhouette, horizontal shape); \texttt{layer3} confuses based on mid-level features (face shape, fur, color). The diagnostic pipeline does not just identify \emph{that} errors exist---it explains \emph{why} each error occurs and \emph{which layer} is responsible.
+The attributed layers and root causes in Table~\ref{tab:confusions} are interpretations. They were not produced by a stated procedure and were not tested, and earlier versions were wrong to call them causal explanations.
 
 \subsection{Step 4 --- Treat: Surgical Correction}
 
-\textbf{Protocol.} We freeze all 120 parameter tensors in the baseline model, then unfreeze only the three problem layers (\texttt{layer3}, \texttt{conv1}, \texttt{layer2}; 35 tensors). We retrain for 30 epochs with physics momentum at $\alpha_{\max} = 0.01$ (10$\times$ lower than original training).
+\textbf{Protocol.} Layer groups are selected by \emph{substring match} on parameter names: a parameter is unfrozen if its name contains one of the selected group strings. The model has 62 parameter tensors (11{,}173{,}962 parameters). We freeze all of them, then unfreeze the three problem layers (\texttt{layer3}, \texttt{conv1}, \texttt{layer2}), which the substring rule expands to 35 tensors and 6{,}239{,}680 parameters. The string \texttt{conv1} matches the first convolution of every residual block as well as the input convolution (Table~\ref{tab:group_sizes}). We retrain for 30 epochs with physics momentum at $\alpha_{\max} = 0.01$ (10$\times$ lower than original training).
 
 \begin{table}[ht]
 \centering
@@ -571,19 +635,19 @@ Compute savings (epoch-wise) & --- & 85\% \\
 \end{tabular}
 \end{table}
 
-\textbf{Result (H2 confirmed).} Surgical correction fixed 55 errors by retraining only 29\% of parameters (35/120 tensors) for 15\% of the original training duration---an 85\% epoch-wise compute saving versus full retraining, on 29\% of the parameters. The net improvement (+6) in this initial experiment is modest; a stronger variant is tested in Section~\ref{sec:exp3}.
+\textbf{Result (H2).} Surgical correction fixed 55 errors and introduced 49 by retraining 56\% of the model (35 of 62 tensors; 6.24M of 11.17M parameters) for 15\% of the original training duration, an 85\% epoch-wise saving versus full retraining. Earlier versions gave the share as 29\%, from an incorrect count of 120 tensors. The net improvement ($+6$) is small.
 
 \subsection{Step 5 --- Verify: Analysis of Side Effects}
 
-The 49 new errors after correction are expected: retraining at the layer-group level affects many parameters simultaneously, and some previously correct features are perturbed. This can be mitigated through: (1)~per-residual-block correction instead of per-layer-group, (2)~elastic weight consolidation~\cite{kirkpatrick2017overcoming} to preserve correct features, and (3)~iterative diagnose--correct--verify cycles. Section~\ref{sec:exp3} shows that choosing layers more carefully (via iKFAD-guided selection) achieves the best net result (+22; 62 fixed, 40 new errors).
+The 49 new errors after correction are expected: retraining at the layer-group level affects many parameters simultaneously, and some previously correct features are perturbed. This can be mitigated through: (1)~per-residual-block correction instead of per-layer-group, (2)~elastic weight consolidation~\cite{kirkpatrick2017overcoming} to preserve correct features, and (3)~iterative diagnose--correct--verify cycles. In Section~\ref{sec:exp3} a different choice of layers (iKFAD-guided) gives net $+22$ in one run and $+9$ when repeated in Section~\ref{sec:exhaustive}.
 
 % ==============================================================
 % 6. EXPERIMENT 3: CROSS-OPTIMIZER INVARIANCE
 % ==============================================================
-\section{Experiment 3: Cross-Optimizer Invariance and Diagnostic Comparison}
+\section{Experiment 3: Diagnostic Comparison Across Optimizers}
 \label{sec:exp3}
 
-This experiment tests the most important question for scaling: \emph{does the diagnostic generalize across optimizers?} If gradient attribution on misclassified images identifies the same problem layers regardless of how the model was trained, then the pipeline can be applied to any model---including LLMs trained with Adam variants.
+This experiment asks whether the diagnostic depends on the optimizer: does gradient attribution on misclassified images pick the same layers in a model trained with SGD and in one trained with Adam?
 
 \subsection{Setup}
 
@@ -599,7 +663,7 @@ We train five models under identical conditions (ResNet-18, CIFAR-10, 200 epochs
 We compare two diagnostic methods and five correction strategies:
 \begin{itemize}[leftmargin=*,topsep=2pt,itemsep=1pt]
     \item \textbf{Method~A (ours):} gradient attribution on misclassified images $\to$ layer-group surgical correction with physics momentum.
-    \item \textbf{Method~B (Karoni et al.):} per-parameter friction $\xi_i$ from iKFAD training $\to$ rank layers by accumulated friction $\to$ layer-group surgical correction.
+    \item \textbf{Method~B (iKFAD-guided, our repurposing):} per-parameter friction $\xi_i$ from iKFAD training~\cite{karoni2026adaptive} $\to$ rank layers by accumulated friction $\to$ layer-group surgical correction. Karoni et al.\ propose the friction signal as part of an optimizer, not for correction.
     \item \textbf{Methods~C, D:} per-parameter correction using top 30\% and 15\% highest-$\xi$ parameters.
     \item \textbf{Method~E:} cross-optimizer transfer---diagnose the Adam model with our gradient attribution, then correct with physics momentum.
 \end{itemize}
@@ -615,7 +679,7 @@ All corrections retrain for 30 epochs with $\mu = 1 - 2\sqrt{\alpha}$.
 \toprule
 \textbf{Method} & \textbf{Best Test Accuracy} & \textbf{Errors} \\
 \midrule
-CD---Cubic Damping (Karoni et al.) & \textbf{95.62\%} & 453 \\
+CD at $c=0.1$ (acts as momentum SGD, see text) & \textbf{95.62\%} & 453 \\
 Baseline ($\mu=0.9$) & 95.51\% & 453 \\
 iKFAD (Karoni et al.) & 95.39\% & 468 \\
 Physics ($\mu = 1 - 2\sqrt{\alpha}$) & 95.12\% & 496 \\
@@ -624,9 +688,11 @@ Adam ($\text{lr}=10^{-3}$) & 93.68\% & 647 \\
 \end{tabular}
 \end{table}
 
-All four SGD-momentum variants achieve comparable accuracy within a 0.50~pp range (95.12--95.62\%). Adam trails by ${\sim}1.8$~pp, consistent with the known generalization gap between SGD and Adam on image classification~\cite{wilson2017marginal}.
+The SGD-momentum variants fall within a 0.50~pp range (95.12--95.62\%). Adam trails by ${\sim}1.8$~pp, consistent with the known generalization gap between SGD and Adam on image classification~\cite{wilson2017marginal}.
 
-\subsection{Results: Cross-Optimizer Invariance (Key Finding)}
+\textbf{Correction on the CD arm.} This arm does not test Cubic Damping. Our implementation adds $-c\,\alpha\,v^3$ to the velocity update with $c=0.1$. For per-step displacements $v$ of order $10^{-3}$ that term is about $10^{-8}$ of the momentum term, below single-precision resolution, so the arm behaves as plain momentum SGD. Karoni et al.\ tune a coefficient many orders of magnitude larger. The 95.62\% in Table~\ref{tab:phase1_v6} is a second momentum-SGD run with a different update convention and says nothing about their method.
+
+\subsection{Results: Agreement Across Optimizers}
 
 \begin{table}[ht]
 \centering
@@ -637,20 +703,18 @@ All four SGD-momentum variants achieve comparable accuracy within a 0.50~pp rang
 \textbf{Method} & \textbf{Problem Layers} & \textbf{Basis} \\
 \midrule
 Ours (gradient attr.\ on SGD baseline) & \texttt{layer3, conv1, layer2} & Grad norm on errors \\
-iKFAD (per-parameter friction $\xi$) & \texttt{bn1, layer3, layer2} & Accumulated friction \\
+iKFAD-guided (friction $\xi$, our repurposing) & \texttt{bn1, layer3, layer2} & Accumulated friction \\
 Ours (gradient attr.\ on Adam) & \texttt{conv1, layer2, layer3} & Grad norm on errors \\
 \midrule
-SGD--iKFAD overlap & \texttt{layer3, layer2} & 2/3 shared \\
+SGD--iKFAD-guided overlap & \texttt{layer3, layer2} & 2/3 shared \\
 \textbf{SGD--Adam overlap} & \textbf{\texttt{conv1, layer2, layer3}} & \textbf{3/3 shared (100\%)} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{This is the central finding of the diagnostic track.} Gradient attribution on misclassified images identifies \emph{exactly the same three problem layers} on the SGD baseline and the Adam model---100\% overlap. This is not obvious \emph{a priori}: SGD and Adam traverse fundamentally different optimization trajectories, use different update rules, and produce models with different error counts (453 vs.\ 647). Yet the architectural bottlenecks that cause errors are the same.
+Gradient attribution on misclassified images flags the same three layers in the SGD baseline and in the Adam model, although the two differ in update rule and in error count (453 vs.\ 647). The order within the three differs. This is one pair of models from one seed on one architecture. It is consistent with the ranking reflecting the architecture more than the optimizer, and it is too little to call the diagnostic optimizer-agnostic, as earlier versions did. Section~\ref{sec:exhaustive} shows that the flagged layers are not the best ones to repair in any case.
 
-The implication is that gradient attribution on misclassified images measures a property of the \emph{architecture}---specifically, which layers have insufficient capacity or receive insufficient gradient signal for the hardest examples---rather than an artifact of the optimizer. The diagnostic pipeline is therefore \textbf{optimizer-agnostic}, which is essential for applicability to large models trained with Adam variants.
-
-Note the difference from iKFAD: our gradient attribution identifies \texttt{conv1} (first convolutional layer, learnable feature detectors), while iKFAD identifies \texttt{bn1} (batch normalization, only scale/shift parameters). Since \texttt{conv1} contains the features responsible for texture--shape confusions, the gradient-attribution diagnosis is more causally meaningful.
+The iKFAD-guided ranking shares two of the three layers. It flags \texttt{bn1} (batch normalization) where gradient attribution flags \texttt{conv1}, which the substring rule expands to the first convolution of every block.
 
 \subsection{Results: Surgical Correction Comparison}
 
@@ -660,7 +724,7 @@ Note the difference from iKFAD: our gradient attribution identifies \texttt{conv
 \label{tab:diagnostic_comparison}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
-& & \textbf{A: Ours} & \textbf{B: iKFAD} & \textbf{C:} $\boldsymbol{\xi}$\textbf{-30\%} & \textbf{D:} $\boldsymbol{\xi}$\textbf{-15\%} & \textbf{E: Adam} \\
+& & \textbf{A: Ours} & \textbf{B: iKFAD-guided} & \textbf{C:} $\boldsymbol{\xi}$\textbf{-30\%} & \textbf{D:} $\boldsymbol{\xi}$\textbf{-15\%} & \textbf{E: Adam} \\
 & \textbf{Before} & \textbf{(layers)} & \textbf{(layers)} & \textbf{(params)} & \textbf{(params)} & \textbf{(cross-opt)} \\
 \midrule
 Accuracy & 95.47\% & 95.54\% & \textbf{95.69\%} & 95.30\% & 95.37\% & 93.51\% \\
@@ -676,11 +740,11 @@ Granularity & --- & Layer & Layer & Param & Param & Layer \\
 
 Three findings emerge:
 
-\paragraph{Layer-level correction outperforms parameter-level.} Methods~A and B (layer-level) both fix 62 errors, while Methods~C and D (parameter-level, top 30\% and 15\% by friction $\xi$) fix only 42 and 46 respectively. Moreover, parameter-level methods introduce \emph{more} new errors than they fix, yielding negative net improvement ($-$17 and $-$10). Simpler granularity wins: at the ResNet-18 scale, layer-group correction constrains the optimization sufficiently to avoid destabilizing adjacent features.
+\paragraph{Layer-level correction outperforms parameter-level.} Methods~A and B (layer-level) both fix 62 errors, while Methods~C and D (parameter-level, top 30\% and 15\% by friction $\xi$) fix only 42 and 46 respectively. Moreover, parameter-level methods introduce \emph{more} new errors than they fix, yielding negative net improvement ($-$17 and $-$10). Each figure is a single run, and Section~\ref{sec:exhaustive} shows that a repeated run can move by more than ten net errors.
 
-\paragraph{iKFAD layers produce fewer side effects.} Methods~A and B fix the same number of errors (62), but iKFAD-guided layer selection (Method~B) introduces only 40 new errors versus 55 for Method~A, achieving net +22 versus +7. The likely explanation: iKFAD identifies \texttt{bn1} instead of \texttt{conv1}, and correcting batch normalization parameters is lower-risk than modifying the first convolutional layer.
+\paragraph{iKFAD-guided layers produced fewer side effects in this run.} Methods~A and B fix the same number of errors (62), but iKFAD-guided layer selection (Method~B) introduces only 40 new errors versus 55 for Method~A, achieving net +22 versus +7. The two picks differ in \texttt{bn1} versus \texttt{conv1}: 3{,}968 batch-normalization parameters against the nine convolutions that the \texttt{conv1} rule selects (4.7M parameters). The $+22$ fell to $+9$ when the arm was repeated (Section~\ref{sec:exhaustive}).
 
-\paragraph{Adam cross-optimizer correction (Method~E).} The diagnostic transfers perfectly (100\% layer overlap). Correction fixes 146 errors---the largest number of any method---but also introduces 148 new errors (net $-$2). The Adam-trained weights occupy a different region of parameter space; the correction hyperparameters need optimizer-specific tuning. This is a \emph{proof of concept}: the diagnostic generalizes; the correction requires adaptation.
+\paragraph{Adam cross-optimizer correction (Method~E).} The diagnostic picks the same three layers. Correction fixes 146 errors---the largest number of any method---but also introduces 148 new errors (net $-$2). The Adam-trained weights occupy a different region of parameter space; the correction hyperparameters need optimizer-specific tuning. The correction does not improve this model.
 
 % ==============================================================
 % 6b. EXPERIMENT 3b: EXHAUSTIVE LAYER-SELECTION BASELINE (NEW IN V3)
@@ -692,7 +756,7 @@ Experiments 2--3 reported that surgical correction of diagnostically selected la
 
 \begin{table}[ht]
 \centering
-\caption{Exhaustive layer-selection landscape: all 35 combinations of 3-of-7 layer groups, identical surgical protocol on the same baseline checkpoint (453 initial errors). Selected rows; full table in the appendix and released data.}
+\caption{Exhaustive layer-selection landscape: all 35 combinations of 3-of-7 layer groups, identical surgical protocol on the same baseline checkpoint (453 initial errors). Selected rows; the full table is in Appendix~\ref{app:landscape}.}
 \label{tab:exhaustive}
 \begin{tabular}{@{}clc@{}}
 \toprule
@@ -709,72 +773,93 @@ Experiments 2--3 reported that surgical correction of diagnostically selected la
 \end{tabular}
 \end{table}
 
-\textbf{The selection claim fails.} The diagnostic triple ranks 11th of 35 (exact $p = 11/35 = 0.31$)---not better than random selection. We note the absolute scale honestly: the entire 35-combination landscape spans roughly $\pm 0.2$~pp of test accuracy ($+18$ to $-20$ net errors out of 453 on the 10k test set); its value is methodological---it is the exact null distribution that layer-selection claims should be tested against---rather than practical. Replicates of the diagnostic arm vary by $\pm 1$ net error ($+6$ on the Experiment-2 checkpoint; $+7$ and $+8$ in two replicates on this section's checkpoint), consistent with the nondeterminism noted in Section~\ref{sec:multiseed}. The result is not measurement noise: an independent re-run of the diagnostic arm reproduced its net improvement ($+7$ vs $+8$), so the protocol is stable; the claim is what fails.
+\textbf{The selection claim fails.} The diagnostic triple ranks 11th of 35, tied with one other combination. The exact probability that a random pick does at least as well is $12/35 = 0.34$ (earlier versions gave $11/35 = 0.31$, ignoring the tie). That is no better than random selection. The absolute scale is small: the entire landscape spans roughly $\pm 0.2$~pp of test accuracy ($+18$ to $-20$ net errors out of 453 on the 10k test set). Its value is methodological, as the exact null distribution that layer-selection claims should be tested against. Two replicates of the diagnostic arm on this checkpoint give $+7$ and $+8$, but the iKFAD-guided arm moved from $+22$ in Section~\ref{sec:exp3} to $+9$ here, about a third of the landscape's span. Individual entries should be read with that variation in mind.
 
-\textbf{What survives.} Two weaker properties of the gradient-norm ranking are real:
+\textbf{What a combination unfreezes.} The groups are selected by substring match (Section~\ref{sec:exp2}), so they overlap and differ in size (Table~\ref{tab:group_sizes}). A combination unfreezes between $1.4\%$ and $98.6\%$ of the model. Size does not explain the ranking: tensor count, parameter count and an indicator for a network-wide group together give $R^2 = 0.099$ (permutation $p = 0.35$), against $R^2 = 0.408$ ($p=0.016$) for the identities of the seven groups.
+
+\begin{table}[ht]
+\centering
+\caption{Substring expansion of the seven layer groups (62 parameter tensors, 11{,}173{,}962 parameters). Groups overlap, so the tensor column sums to 86.}
+\label{tab:group_sizes}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+\textbf{Group} & \textbf{Tensors} & \textbf{Parameters} & \textbf{\% of model} & \textbf{Extent} \\
+\midrule
+\texttt{conv1}  &  9 & 4{,}720{,}320 & 42.2\% & input layer and all 8 blocks \\
+\texttt{bn1}    & 18 &     3{,}968   &  0.04\% & input layer and all 8 blocks \\
+\texttt{layer1} & 12 &   147{,}968   &  1.3\% & local \\
+\texttt{layer2} & 15 &   525{,}568   &  4.7\% & local \\
+\texttt{layer3} & 15 & 2{,}099{,}712 & 18.8\% & local \\
+\texttt{layer4} & 15 & 8{,}393{,}728 & 75.1\% & local \\
+\texttt{fc}     &  2 &     5{,}130   &  0.05\% & local \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{What survives, and what does not.}
 \begin{enumerate}[leftmargin=*,topsep=2pt,itemsep=1pt]
-    \item \emph{A soft top-layer signal.} The 15 combinations containing \texttt{layer3}---the top-ranked layer---average $+6.2$ net errors fixed, versus $-1.4$ for the 20 combinations without it.
-    \item \emph{A reliable harm-avoidance signal.} The bottom of the landscape is populated by combinations of the \emph{lowest}-ranked layers (\texttt{layer4}, \texttt{fc}, \texttt{bn1}-with-\texttt{layer4}): the anti-diagnostic pick loses $13$--$20$ net errors. The ranking correctly predicts what \emph{not} to touch.
+    \item \emph{A weak signal at the top survives.} The 15 combinations containing \texttt{layer3}, the top-ranked layer, average $+6.2$ net errors fixed, versus $-1.4$ for the 20 combinations without it (one-sided permutation $p = 0.004$).
+    \item \emph{The harm-avoidance signal does not.} Version 3 said that the bottom of the ranking predicts which layers are harmful to retrain. The harm comes from one group, \texttt{layer4}, which the ranking places 5th of 7: combinations with it average $-2.2$, those without it $+4.9$ (one-sided permutation $p = 0.008$). The two lowest-ranked groups are harmless: \texttt{bn1} (6th) averages $+1.7$ and appears in all three top combinations, and \texttt{fc} (7th) averages $+1.3$.
 \end{enumerate}
+These tests were chosen after seeing the landscape and are not corrected for multiple comparisons.
 
-\textbf{Interpretation.} Gradient attribution on misclassified images measures where error-relevant computation concentrates, and its extremes are informative: the highest-norm layer is a good (not optimal) repair target, and low-norm layers are actively dangerous to retrain. But the fine ordering in the middle carries little information about repair outcomes, and combinations were never measured by the diagnostic at all---\texttt{bn1}, ranked 6th of 7, appears in all three top combinations. We conclude that layer-selection claims in surgical fine-tuning need combinatorial baselines, and we release the full landscape to make that comparison free for future work at this scale.
+\textbf{Interpretation.} The highest-norm layer is a good, though not optimal, repair target. The rest of the ranking says little about repair outcomes, and it does not warn about \texttt{layer4}. We conclude that layer-selection claims in surgical fine-tuning need combinatorial baselines, and we release the full landscape to make that comparison free for future work at this scale.
 
+% ==============================================================
 % ==============================================================
 % 7. EXPERIMENT 4: HYBRID MOMENTUM SCHEDULING
 % ==============================================================
-\section{Experiment 4: Hybrid Momentum Scheduling}
+\section{Experiment 4: Hybrid Momentum Switching (Withdrawn Recipe)}
 \label{sec:hybrid}
 \label{sec:exp4}
 
-Experiment~1 revealed a tension: physics momentum ($\mu = 1 - 2\sqrt{\alpha}$) converges to 90\% accuracy about twice as fast as baseline ($2.34\times$ multi-seed), but baseline ($\mu = 0.9$) reaches the final 95\% sooner (epoch~174 vs.\ 190 on seed~42). The physics schedule is near-critically damped, which suppresses the oscillation that helps escape shallow local minima in the late-training landscape. Baseline's underdamped regime acts as implicit exploration, beneficial when the remaining errors involve subtle feature distinctions.
-
-This motivates a \textbf{hybrid schedule}: use physics momentum for fast early convergence, then switch to baseline momentum for the final push.
+Physics momentum is ahead of the baseline early and behind it at the end. This suggests a hybrid: use physics momentum first, then switch to $\mu=0.9$. Earlier versions recommended such a schedule, Hybrid-90, and version 3 reported that it keeps the speedup at full final accuracy. The speedup half of that claim is wrong.
 
 \subsection{Setup}
 
-We compare five methods on the same setup (ResNet-18, CIFAR-10, 200 epochs, cosine LR, batch~128, seed~42):
-\begin{enumerate}[leftmargin=*,topsep=2pt,itemsep=1pt]
-    \item \textbf{Baseline}: constant $\mu = 0.9$.
-    \item \textbf{Physics}: $\mu(t) = \text{clamp}(1 - 2\sqrt{\alpha(t)},\; 0.5,\; 0.99)$.
-    \item \textbf{1cycle}~\cite{smith2018superconvergence}: $\mu$ linear $0.95{\to}0.85$ over the first half of training, back to $0.95$ over the second.
-    \item \textbf{Hybrid-90}: physics momentum until test accuracy $\geq 90\%$, then $\mu = 0.9$.
-    \item \textbf{Hybrid-ep52}: physics momentum until epoch~52 (fixed), then $\mu = 0.9$.
-\end{enumerate}
-
-The two hybrid variants test adaptive (accuracy-triggered) versus fixed (epoch-triggered) switching. The fixed switch point (epoch~52) was chosen, at design time, from the physics 90\% crossing observed in the run that preceded this experiment; on the committed Experiment-1 seed-42 data that crossing is epoch~51.
+Hybrid-90 uses physics momentum until test accuracy first reaches 90\%, then $\mu = 0.9$. Hybrid-ep52 switches at a fixed epoch 52, chosen from the physics 90\% crossing in an earlier run. A first experiment compares both with the three arms of Section~\ref{sec:exp1} on seed 42. A second runs Hybrid-90 on five seeds: two runs trained alongside the Experiment-1 seed sweep (seeds 123 and 456) and three reruns of the same recipe. The protocols match in all hyperparameters (see released code for minor implementation differences between experiment generations).
 
 \subsection{Results}
 
 \begin{table}[ht]
 \centering
-\caption{Hybrid momentum experiment: convergence milestones (epoch to reach threshold) and best accuracy. This run's log is 0-indexed, so milestones here read one lower than the 1-indexed convention used elsewhere in the paper.}
-\label{tab:hybrid}
-\begin{tabular}{@{}lccccccc@{}}
+\caption{Hybrid-90 over five seeds (mean $\pm$ std). Epochs to 90\% test accuracy; the speedup row is the mean of per-seed ratios to the baseline of Table~\ref{tab:multiseed}.}
+\label{tab:hybrid5}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Method} & \textbf{Best Acc.} & \textbf{80\%} & \textbf{85\%} & \textbf{90\%} & \textbf{92\%} & \textbf{95\%} & \textbf{Switch} \\
+\textbf{Method} & \textbf{Best Test Acc.} & \textbf{First touch} & \textbf{5-epoch mean} & \textbf{Last crossing} \\
 \midrule
-Baseline ($\mu=0.9$) & 95.33\% & 13 & 31 & 96 & 139 & 175 & --- \\
-Physics ($\mu=1{-}2\sqrt{\alpha}$) & 95.11\% & \textbf{8} & \textbf{13} & \textbf{45} & \textbf{88} & 183 & --- \\
-1cycle (Smith) & \textbf{95.36\%} & 17 & 43 & 85 & 137 & 179 & --- \\
-Hybrid-90 & 95.30\% & 7 & 12 & 46 & 136 & \textbf{170} & ep47 \\
-Hybrid-ep52 & \textbf{95.36\%} & 8 & 12 & 109 & 136 & 173 & ep52 \\
+Baseline ($\mu=0.9$) & 95.49 $\pm$ 0.08\% & 107.8 $\pm$ 10.1 & 118.6 $\pm$ 3.6 & 131.0 $\pm$ 7.0 \\
+Physics ($\mu=1-2\sqrt{\alpha}$) & 95.02 $\pm$ 0.19\% & 47.0 $\pm$ 6.4 & 67.2 $\pm$ 6.7 & 108.8 $\pm$ 9.8 \\
+Hybrid-90 & 95.45 $\pm$ 0.05\% & 45.2 $\pm$ 9.5 & 120.4 $\pm$ 3.8 & 136.4 $\pm$ 5.0 \\
+\midrule
+Hybrid-90 speedup & --- & $2.43\times$ & $0.99\times$ & $0.96\times$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Analysis}
+\textbf{The switch ends the advantage.} In the epoch after the switch, test accuracy drops by $12.6$~pp on average. Over the 20 epochs after the first touch of 90\%, Hybrid-90 averages $82.9\%$, below the baseline at the same epochs ($84.8\%$) and well below physics ($89.3\%$). It then follows the baseline and reaches 90\% by the 5-epoch mean at epoch 120, against 119 for the baseline.
 
-Three findings emerge:
+\textbf{Why earlier versions missed this.} The recipe switches when accuracy first touches 90\%, and we scored it by the epoch at which accuracy first touches 90\%. The milestone was recorded one epoch before the drop. The seed-42 comparison already showed the problem: Hybrid-ep52, which switches without having touched 90\%, was scored at epoch 110 (Table~\ref{tab:hybrid}). We read this as a weakness of fixed switching when it was the same drop.
 
-\paragraph{Physics dominates early training.} Physics reaches 80\% at epoch~8 (vs.\ 13 baseline, 17 1cycle), 85\% at epoch~13 (vs.\ 31 baseline, 43 1cycle), and 90\% at epoch~45 (vs.\ 96 baseline, 85 1cycle). Both hybrid methods inherit this advantage.
+\begin{table}[ht]
+\centering
+\caption{The original single-seed comparison (seed 42), rescored. Epochs to 90\% test accuracy, counted from 1.}
+\label{tab:hybrid}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Method} & \textbf{Best Acc.} & \textbf{First touch} & \textbf{5-epoch mean} & \textbf{Last crossing} \\
+\midrule
+Baseline ($\mu=0.9$) & 95.33\% & 97 & 117 & 125 \\
+Physics ($\mu=1{-}2\sqrt{\alpha}$) & 95.11\% & 46 & 74 & 98 \\
+Cyclical momentum & 95.36\% & 86 & 100 & 135 \\
+Hybrid-90 & 95.30\% & 47 & 123 & 132 \\
+Hybrid-ep52 & 95.36\% & 110 & 113 & 137 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\paragraph{Hybrid-90 reaches 95\% fastest.} After switching to baseline at epoch~47 (when physics first hit 90\%), Hybrid-90 reaches 95\% at epoch~170---5 epochs faster than baseline (175) and 13 epochs faster than pure physics (183). The adaptive switch combines the strengths of both regimes: near-critical damping for fast initial convergence, then underdamped exploration for the final refinement.
-
-\paragraph{Hybrid-ep52 achieves highest tied accuracy.} Hybrid-ep52 matches 1cycle at 95.36\%---the best final accuracy---but reaches 90\% much later (epoch~109 vs.\ 46 for Hybrid-90). The fixed switch illustrates the fragility of epoch-triggered switching: this run peaked at 89.9\% at epoch~45 without holding 90\%, and the switch itself briefly cost ${\sim}8$~pp (80.5\% at epoch~52), so the first sustained 90\% crossing came only at epoch~109. The accuracy-triggered switch in Hybrid-90 avoids both failure modes.
-
-\paragraph{Multi-seed validation.} Across five seeds, Hybrid-90 attains $95.45 \pm 0.05\%$ best accuracy (baseline: $95.49 \pm 0.08\%$; indistinguishable) while reaching 90\% in $45.2 \pm 9.5$ epochs ($2.4\times$ faster than the baseline's $107.8 \pm 10.1$), with switch epochs spanning 35--60. The five runs pool the two Hybrid-90 arms that ran alongside the Experiment-1 seed sweep (seeds 123 and 456; reported here rather than in Section~\ref{sec:multiseed}'s core comparison) with three reruns of the same recipe; the protocols match in all hyperparameters (see released code for minor implementation differences between experiment generations).
-
-\paragraph{Interpretation.} The results confirm the oscillator-based intuition: physics momentum (near-critical damping) minimizes oscillation for fast descent in the high-curvature early landscape, while baseline momentum (underdamped) provides the perturbation needed to escape shallow basins in the flat late-training landscape. The hybrid schedule exploits both regimes in sequence, yielding the fastest path to 95\%.
+\textbf{Interpretation.} The early advantage belongs to the phase with a small effective step and lasts only as long as the step stays small. Raising $\mu$ from about $0.5$ to $0.9$ while the learning rate is still high multiplies $\alpha/(1-\mu)$ by about five and returns the model to the baseline's trajectory. Hybrid-90 matches the baseline's final accuracy because, from the switch on, it is the baseline. The same happens on VGG-16 (Table~\ref{tab:vgg}), and on CIFAR-100 the hybrids do not even recover the final accuracy (Table~\ref{tab:c100}).
 
 % ==============================================================
 % 7b. IMPLICATIONS FOR LARGE MODELS (outlook)
@@ -782,108 +867,99 @@ Three findings emerge:
 \section{Implications for Large Models}
 \label{sec:large_models}
 
-\textbf{Reader note (v3):} this section originally argued for scaling the layer-\emph{selection} pipeline to LLMs. After the exhaustive baseline (Section~\ref{sec:exhaustive}), the honest version of that proposal is narrower: gradient attribution on failure cases may identify layers that are \emph{dangerous to modify} (harm avoidance) rather than optimal repair targets, and any LLM-scale selection claim needs a null far stronger than a few random picks. We keep the proposals below with that caveat.
+\textbf{Reader note:} this section originally argued for scaling the layer-\emph{selection} pipeline to LLMs. After the exhaustive baseline (Section~\ref{sec:exhaustive}) the evidence supports much less: gradient attribution on failure cases carries a weak signal at its top, does not pick optimal repair targets, and does not identify layers that are dangerous to modify. We keep the proposals as open questions. Any test of them needs a null far stronger than a few random picks.
 
 \subsection{The Layer-Level Repair Problem}
 
 Large language models exhibit failure modes---hallucination, bias, harmful outputs---that are currently addressed by retraining the entire model via RLHF or DPO~\cite{hierarchical2025}. This introduces an ``alignment tax'': fixing one failure mode may degrade performance elsewhere. Surgical fine-tuning~\cite{lee2023surgical} and hierarchical alignment~\cite{hierarchical2025} demonstrate that targeting specific layers can reduce interference.
 
-The key missing ingredient is \emph{which layers to target}. Our diagnostic provides a principled answer: gradient attribution on failure cases identifies the layers most confused by the errors. The cross-optimizer invariance result (Section~\ref{sec:exp3}) suggests this diagnostic measures an \emph{architectural} property, which is essential for LLMs trained with Adam variants.
+The open question is \emph{which layers to target}. Gradient attribution on failure cases is one candidate rule. In our tests it was no better than chance on a small model, so it would have to be validated from scratch at scale.
 
 \subsection{Connection to Existing Methods}
 
-Our gradient attribution identifies \emph{which layers} are responsible for specific errors. This is complementary to:
+Gradient attribution on errors asks a different question from existing methods:
 \begin{itemize}[leftmargin=*,topsep=2pt,itemsep=1pt]
-    \item \textbf{ROME/MEMIT}~\cite{meng2022locating,meng2023memit}: localize \emph{factual associations} to MLP layers via causal tracing. Our method localizes \emph{error-causing computation} via gradient norms. The two could be combined: use gradient attribution to identify candidate layers, then apply ROME-style editing within them.
-    \item \textbf{Representation Engineering}~\cite{zou2023representation}: identifies \emph{directions} in activation space encoding concepts (honesty, harmfulness). Our method identifies \emph{layers}. RepE's control vectors could be applied selectively to identified problem layers.
-    \item \textbf{Surgical fine-tuning}~\cite{lee2023surgical}: demonstrates that partial retraining works. Our contribution is a diagnostic that tells you \emph{which part} to retrain.
+    \item \textbf{ROME/MEMIT}~\cite{meng2022locating,meng2023memit}: localize \emph{factual associations} to MLP layers via causal tracing. Our method localizes \emph{error-causing computation} via gradient norms. 
+    \item \textbf{Representation Engineering}~\cite{zou2023representation}: identifies \emph{directions} in activation space encoding concepts (honesty, harmfulness). Our method identifies \emph{layers}. 
+    \item \textbf{Surgical fine-tuning}~\cite{lee2023surgical}: demonstrates that partial retraining works and proposes gradient-based layer weighting. Our exhaustive baseline shows that such selection rules should be checked against the full combinatorial null where it can be enumerated.
 \end{itemize}
 
 \subsection{Proposed Experiments}
 
-\textbf{Tier~1: LLM error localization.} Take a pre-trained LLM (e.g., Llama-3-8B) and a benchmark with known failure cases (TruthfulQA for hallucination, BBQ for bias). Compute per-layer gradient norms on failure cases. \emph{Hypothesis:} gradient norms will concentrate in a sparse set of transformer layers, analogous to our ResNet-18 finding.
+\textbf{Tier~1: LLM error localization.} Take a pre-trained LLM (e.g., Llama-3-8B) and a benchmark with known failure cases (TruthfulQA for hallucination, BBQ for bias). Compute per-layer gradient norms on failure cases. \emph{Hypothesis:} gradient norms will concentrate in a sparse set of transformer layers.
 
-\textbf{Tier~2: Surgical LoRA.} Apply LoRA adapters only to the layers identified in Tier~1 (``surgical LoRA'') versus full-model LoRA. \emph{Hypothesis:} surgical LoRA will fix a comparable number of errors with fewer side effects, at a fraction of the compute.
+\textbf{Tier~2: Surgical LoRA.} Apply LoRA adapters only to the layers identified in Tier~1 (``surgical LoRA'') versus full-model LoRA. \emph{Question:} does it fix a comparable number of errors with fewer side effects than LoRA on randomly chosen layers?
 
 \textbf{Tier~3: Cross-architecture invariance.} Repeat Tier~1 on models with different architectures (Llama, Mistral, GPT-2-XL). \emph{Hypothesis:} error-causing layers will cluster at similar \emph{relative depths} (e.g., 30--50\% of model depth), suggesting a universal property of transformer architectures.
 
-If confirmed at scale---which the present CIFAR-tier evidence cannot establish---these results would point toward gradient attribution on failure cases as a general-purpose diagnostic for large models.
+The CIFAR-scale evidence in this paper does not predict the outcome of these experiments.
 
 % ==============================================================
 % 8. DISCUSSION
 % ==============================================================
 \section{Discussion}
 
-\subsection{A Diagnostic Framework, Not an Optimizer}
+\subsection{What the Oscillator Model Did and Did Not Give}
 
-The oscillator model of SGD with momentum~\cite{qian1999momentum} has been known for 27 years. The formula $\mu = 1 - 2\sqrt{\alpha}$ is a direct consequence. Our contribution is not the formula but what it \emph{enables}: a validated schedule and hybrid recipe (Sections~\ref{sec:exp1} and~\ref{sec:generalization}), and a diagnostic pipeline whose real information content we quantify exactly. The exhaustive baseline (Section~\ref{sec:exhaustive}) shows the pipeline does \emph{not} select optimal layers to repair---its gradient-attribution ranking carries a soft positive signal at the top and a reliable harm-avoidance signal at the bottom. The cross-optimizer invariance (Table~\ref{tab:problem_layers_comparison}) still holds and elevates that (weaker) diagnostic from a training-specific tool to a property of the trained model itself.
+The oscillator model of SGD with momentum~\cite{qian1999momentum} is a correct description of a quadratic with known curvature, and $\mu = 1 - 2\sqrt{\alpha}$ follows from it for unit curvature. Used as a training schedule it does change the outcome, and the change is in the predicted direction. The control in Section~\ref{sec:elr} shows that the prediction succeeded for a simpler reason: lower momentum at a fixed learning rate is a smaller step. A theory that predicts ``faster'' should be compared with the cheapest other way to be faster, and we should have done this in version~1.
 
-\subsection{Hyperparameter Reduction}
+The formula is also not a way to save a hyperparameter. It removes one axis of a learning-rate--momentum grid, but on our task the point it selects is slower than $\mu=0.9$ with a lower learning rate and less accurate than the standard setting.
 
-A standard hyperparameter search treats $\alpha$ and $\mu$ as independent axes in a 2D grid. Eq.~\ref{eq:main} collapses this to a 1D curve: given any $\alpha$, the optimal $\mu$ is determined. This halves the search space for momentum-based optimizers---a useful byproduct of the physics, though not the primary contribution.
+\subsection{Measuring Convergence Speed}
 
-\subsection{Explanations for Model Errors}
-
-Standard debugging identifies \emph{what} a model gets wrong. The diagnostic pipeline adds \emph{why}: the error taxonomy (Table~\ref{tab:confusions}) attributes each confusion pair to a specific layer and a specific feature confusion (texture, shape, color). This transforms debugging from a statistical exercise into an explanatory one.
-
-\subsection{The Medical Analogy}
-
-The five-step pipeline mirrors medical diagnostics:
-\begin{enumerate}[leftmargin=*,topsep=2pt,itemsep=1pt]
-    \item \textbf{Scan:} compute damping regime at each epoch---the ``vital signs.''
-    \item \textbf{Localize:} gradient attribution on errors---the ``MRI.''
-    \item \textbf{Diagnose:} map errors to feature confusions---the ``pathology report.''
-    \item \textbf{Treat:} freeze healthy layers, retrain problem layers---the ``surgery.''
-    \item \textbf{Verify:} before/after comparison on specific images---the ``follow-up.''
-\end{enumerate}
+``Epochs to $x$\%'' is common in reports of training speed. With first touches, our own numbers ranged from $2.43\times$ to no speedup for the same runs. Three habits would have caught this: average over a few epochs before testing the threshold, report more than one definition, and never score a method by the event that triggers its own switch.
 
 \subsection{Layer-Level vs.\ Parameter-Level Correction}
 
-Experiment~3 provides evidence that layer-group granularity outperforms per-parameter selection (Table~\ref{tab:diagnostic_comparison}). Both layer-level methods fix 62 errors; parameter-level methods fix only 42--46 with negative net improvement. We hypothesize that individual parameter selection introduces too many degrees of freedom, causing the correction to overfit to specific errors while destabilizing adjacent features. Layer-group correction constrains the optimization sufficiently to avoid this.
+In Experiment~3 layer-group correction gave better results than per-parameter selection (Table~\ref{tab:diagnostic_comparison}): both layer-level methods fix 62 errors, while parameter-level methods fix 42--46 with a net loss. These are single runs, and we have no exhaustive null for the parameter-level methods.
 
 \subsection{Implications for Model Auditing}
 
-Given the exhaustive-baseline result, the auditing implication of this work is narrower but better supported than in version~2: gradient attribution on failure cases reliably identifies which layers \emph{not} to touch (the bottom of the ranking predicts the most harmful interventions, down to $-20$ net errors), while positive selection is no better than chance. For safety-critical repair, that harm-avoidance signal is arguably the more valuable half: it bounds the blast radius of an intervention. The cross-optimizer invariance means this signal extends to models trained with any optimizer.
+Version 3 suggested that the ranking can at least tell an auditor which layers \emph{not} to touch. The exhaustive landscape does not support this. The one group that is harmful to retrain is ranked 5th of 7, so following the ranking would not have avoided it. Positive selection is no better than chance. At this scale, an intervention on a model has to be checked by its outcome and cannot be certified by the diagnostic.
 
 % ==============================================================
 % 9. LIMITATIONS AND FUTURE WORK
 % ==============================================================
 \section{Limitations and Future Work}
 
-\textbf{Schedule-length confound (resolved).} The $2.34\times$ figure is measured under a fixed 200-epoch schedule; the short-schedule control (Section~\ref{sec:control}) shows the schedule-robust version of the claim: physics Pareto-dominates the accuracy-matched compressed baseline ($T{=}100$: 58 vs.\ 47 epochs to 90\% at equal $\approx$95.0\%), and beating physics on raw speed ($T{=}60$) costs $0.47$~pp of final accuracy.
+\textbf{The controls cover one setting.} The effective-learning-rate control and the short-schedule control were run for ResNet-18 on CIFAR-10 only. The speedups on VGG-16 and CIFAR-100 are relative to $\mu=0.9$ at the same learning rate and may have the same explanation; we have not tested it.
 
-\textbf{Sample sizes.} The core claims rest on $n=5$ seeds and the generalization/control arms on $n=3$; we therefore report per-seed values and ranges throughout and treat the quoted $p$-values as descriptive rather than confirmatory.
+\textbf{Test-set use.} Outside Section~\ref{sec:elr}, milestones and best accuracy are read from the test set, Hybrid-90 switches on test accuracy, and the diagnostic of Sections~\ref{sec:exp2}--\ref{sec:exhaustive} selects layers from test errors and is scored on the same images. Absolute values in those sections are therefore optimistic. Section~\ref{sec:elr} uses a held-out validation set.
 
-\textbf{Architecture and dataset coverage.} Our evidence covers ResNet-18 and VGG-16(BN) on CIFAR-10 and ResNet-18 on CIFAR-100 (Section~\ref{sec:generalization}), all with SGD+momentum under a cosine learning-rate schedule at $32\times32$ scale. On CIFAR-100 the pure schedule's final-accuracy cost grows and the accuracy-matched gain shrinks to $1.14\times$; validating the hybrid recipe there is future work. Transformers (ViT, language models) train predominantly with adaptive optimizers, where the momentum parameter is an EMA coefficient; extending critical damping to that setting is a distinct theoretical question and future work, as is the per-eigenmode schedule of Section~\ref{sec:spectral-grounding}.
+\textbf{Reanalysis after the fact.} The 5-epoch mean was chosen after we had found the problem with first touches. We therefore report all three milestones wherever we have the curves. In Section~\ref{sec:elr} it was fixed before the runs.
 
-\textbf{Hybrid recipe validated at $n=5$} (two arms run alongside the Experiment-1 seed sweep, pooled with three reruns)\textbf{.} Hybrid-90: best accuracy $95.45 \pm 0.05\%$ vs.\ baseline $95.49 \pm 0.08\%$ (indistinguishable), epochs to 90\%: $45.2 \pm 9.5$ vs.\ baseline $107.8 \pm 10.1$ ($2.4\times$). The switch epoch is stable across seeds (35--60).
+\textbf{Sample sizes.} The main comparisons rest on $n=5$ seeds and the generalization and short-schedule arms on $n=3$; we therefore report per-seed values and ranges throughout and treat the quoted $p$-values as descriptive rather than confirmatory.
+
+\textbf{Architecture and dataset coverage.} Our evidence covers ResNet-18 and VGG-16(BN) on CIFAR-10 and ResNet-18 on CIFAR-100 (Section~\ref{sec:generalization}), all with SGD+momentum under a cosine learning-rate schedule at $32\times32$ scale. Transformers train predominantly with adaptive optimizers, where the momentum parameter is an EMA coefficient; that setting is outside this paper.
+
+\textbf{Artifact retention.} The per-run outputs of Sections~\ref{sec:exp2} and~\ref{sec:exp3} were not kept. The Experiment~3 script is in the repository; its outputs are lost.
 
 \textbf{Surgical correction has thin margins everywhere.} Even the best combination in the exhaustive landscape ($+18$ of 453 errors) changes accuracy by only $0.18$~pp, and corrections introduce nearly as many errors as they fix (e.g., 49 new per 55 fixed for the diagnostic pick in Experiment~2). At this scale, surgical repair is a measurement instrument, not yet a practical technique.
 
-\textbf{Global vs.\ per-layer momentum.} Equation~\ref{eq:main} applies a single $\mu$ to all layers. Each layer has its own effective curvature, suggesting a per-layer critical momentum. This connects to Karoni et al.~\cite{karoni2026adaptive}.
+\textbf{Cross-optimizer evidence.} The agreement between SGD and Adam rests on one pair of models, and correction with physics momentum does not improve the Adam-trained model (Method~E, net $-2$).
 
-\textbf{Cross-optimizer correction tuning.} The diagnostic generalizes perfectly (100\% layer overlap SGD--Adam), but correction with physics momentum does not yet improve Adam-trained models (Method~E, net $-$2). Adapting correction hyperparameters to Adam's parameter scale is needed.
+\textbf{Untested on large models.} Whether gradient attribution on failure cases carries any useful layer-level signal in transformer LLMs is an open question (Section~\ref{sec:large_models}).
 
-\textbf{Untested on large models.} Whether gradient attribution on failure cases produces sparse layer-level signal in transformer LLMs with billions of parameters is an open question (Section~\ref{sec:large_models}). \emph{What supports optimism:} the cross-optimizer invariance suggests the diagnostic measures architecture, not optimizer specifics, and ROME/MEMIT~\cite{meng2022locating} have demonstrated that factual knowledge in LLMs is layer-localized.
-
-\textbf{Planned extensions:} (1)~the per-eigenmode schedule $\mu_k = 1 - 2\sqrt{\lambda_k \alpha}$ grounded in the spectral SDE of Olsen et al.~\cite{olsen2026spectra} (Section~\ref{sec:spectral-grounding}); (2)~validating Hybrid-90 on CIFAR-100, where the boundary identified in Section~\ref{sec:gen-c100} predicts it should recover most of the early-phase gain; (3)~extending critical damping to adaptive optimizers, where the momentum parameter is an EMA coefficient and the damping analysis differs; (4)~ImageNet-scale and transformer architectures.
+\textbf{Next steps.} The effective-learning-rate control should be repeated for VGG-16 and CIFAR-100, and with the baseline learning rate tuned separately for each momentum value. A per-mode schedule $\mu_k = 1 - 2\sqrt{\lambda_k \alpha}$ (Section~\ref{sec:spectral-grounding}) would test the oscillator model where it makes a claim that a smaller global step cannot imitate.
 
 % ==============================================================
 % 10. CONCLUSION
 % ==============================================================
 \section{Conclusion}
 
-The critical damping condition of the oscillator model of SGD with momentum~\cite{qian1999momentum} yields a momentum schedule with no tuned hyperparameters, and it works: $2.34\times$ faster convergence to 90\% accuracy under a fixed 200-epoch schedule across five seeds (one-sided $p = 4\times10^{-4}$), with a real and now-quantified final-accuracy cost ($-0.46$~pp, $p = 0.009$) that the Hybrid-90 recipe removes. These are the results of this paper that we expect to hold up, and they are immediately usable: given any learning-rate schedule, set $\mu(t) = 1 - 2\sqrt{\alpha(t)}$ until the model is near its accuracy plateau, then hold $\mu = 0.9$.
+We tested the critical damping condition of the oscillator model of SGD with momentum~\cite{qian1999momentum} as a training schedule. Compared with $\mu=0.9$ at the same learning rate, it reaches 90\% accuracy $1.78\times$ sooner by a 5-epoch mean and ends $0.46$~pp lower. A pre-registered control explains both effects: $\mu=0.9$ with a learning rate lowered to the same effective step is faster still and pays a similar cost. On our task critical damping is neither the cause of the speedup nor a better way to obtain it, and the hybrid recipe we recommended in earlier versions does not keep it. We do not recommend the schedule over tuning the learning rate.
 
-The paper's second lesson is methodological. Version~2 claimed that gradient attribution on misclassified images selects which layers to surgically repair; the exhaustive 35-combination baseline shows the selected triple is merely average (rank 11/35, $p = 0.31$), while the ranking's real information lives at its extremes---a soft signal at the top and a reliable harm-avoidance signal at the bottom. We were able to catch this only because the selection space at this scale is small enough to enumerate. Layer-selection claims---including in LLM-scale surgical fine-tuning and knowledge editing, where enumeration is impossible---deserve stronger nulls than a handful of random picks, because that is exactly the null that fooled us.
+The second result is also negative. Gradient attribution on misclassified images does not select which layers to repair (rank 11 of 35, $p = 0.34$), and it does not reliably warn which layers to leave alone. We could see this because the selection space at this scale is small enough to enumerate. Layer-selection claims at larger scale, where enumeration is impossible, need stronger nulls than a handful of random picks.
+
+The two main errors in our earlier versions had the same form: a method was compared with too weak an alternative. The controls that exposed them cost about 50 GPU-hours.
 
 \subsection*{Reproducibility}
 
-All code, raw per-epoch results, aggregation scripts, and the 35-combination landscape are publicly available at \url{https://github.com/anthroos/research} (directory \texttt{papers/paper2-beta-scheduling}). Experiments ran as Kaggle notebooks (mirrored in the repository together with their raw outputs). The schedule results (Sections~\ref{sec:multiseed}, \ref{sec:generalization}, \ref{sec:hybrid}) and the exhaustive baseline (Section~\ref{sec:exhaustive}) are fully recomputable from the committed raw data, including all figures (\texttt{experiments/figures/make\_figures.py}). The diagnostic-pipeline experiments of Sections~\ref{sec:exp2}--\ref{sec:exp3} predate this policy; their checkpoints and per-run outputs are reported as tabulated.
+Code, raw per-epoch results, aggregation scripts and the 35-combination landscape are available at \url{https://github.com/anthroos/research} (directory \path{papers/paper2-beta-scheduling}); \texttt{ARTIFACTS.md} in that directory lists what is present for each experiment. The schedule results (Sections~\ref{sec:multiseed}, \ref{sec:generalization} and~\ref{sec:hybrid}), the effective-learning-rate control (Section~\ref{sec:elr}) and the exhaustive baseline (Section~\ref{sec:exhaustive}) can be recomputed from the committed raw data. The milestones in Tables~\ref{tab:multiseed}, \ref{tab:control}, \ref{tab:vgg}, \ref{tab:c100}, \ref{tab:hybrid5} and~\ref{tab:hybrid} are produced by \path{paper-arxiv-v4/recompute_milestones.py}. Table~\ref{tab:elr} and Figure~\ref{fig:elr} are produced by \path{experiments/bs14-effective-lr/make_paper_numbers.py}, which uses the aggregator committed before the runs. The outputs of Experiments~2 and~3 (Sections~\ref{sec:exp2}--\ref{sec:exp3}) were not kept, and their numbers are reported as tabulated. The history of the repository was rewritten once to remove collaborators' personal data; \path{PREREGISTRATION_MAP.md} maps the old commit hashes to the ones cited here.
 
 \subsection*{Acknowledgments}
 
-Experiments were conducted on Kaggle Notebooks (NVIDIA Tesla P100, 16~GB). The author thanks the Kaggle platform for providing free GPU compute.
+Experiments were conducted on Kaggle Notebooks (NVIDIA Tesla P100 and, for Section~\ref{sec:elr}, Tesla T4). The author thanks the Kaggle platform for providing free GPU compute.
 
 % ==============================================================
 % REFERENCES
@@ -959,6 +1035,57 @@ Experiments were conducted on Kaggle Notebooks (NVIDIA Tesla P100, 16~GB). The a
 8 & Cat standing & dog & cat & \texttt{layer3} (cat/dog) \\
 9 & Cat curled up & airplane & cat & \texttt{layer2} (gray shape) \\
 10 & Cat lying down & bird & cat & \texttt{layer2} (compact shape) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Full Layer-Selection Landscape}
+\label{app:landscape}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{All 35 combinations of 3 of 7 layer groups (Section~\ref{sec:exhaustive}), sorted by net errors fixed. Tied entries are in arbitrary order. The diagnostic pick is \texttt{conv1} + \texttt{layer2} + \texttt{layer3}.}
+\label{tab:landscape}
+\begin{tabular}{@{}rlrrrr@{}}
+\toprule
+\textbf{\#} & \textbf{Combination} & \textbf{Tensors} & \textbf{Fixed} & \textbf{New} & \textbf{Net} \\
+\midrule
+1 & \texttt{conv1} + \texttt{bn1} + \texttt{layer3} & 36 & 58 & 40 & $+18$ \\
+2 & \texttt{bn1} + \texttt{layer3} + \texttt{layer4} & 40 & 66 & 51 & $+15$ \\
+3 & \texttt{conv1} + \texttt{bn1} + \texttt{layer2} & 36 & 52 & 38 & $+14$ \\
+4 & \texttt{bn1} + \texttt{layer3} + \texttt{fc} & 31 & 50 & 37 & $+13$ \\
+5 & \texttt{layer2} + \texttt{layer3} + \texttt{fc} & 32 & 60 & 47 & $+13$ \\
+6 & \texttt{layer1} + \texttt{layer2} + \texttt{layer3} & 42 & 61 & 50 & $+11$ \\
+7 & \texttt{bn1} + \texttt{layer2} + \texttt{layer3} & 40 & 59 & 50 & $+9$ \\
+8 & \texttt{conv1} + \texttt{layer2} + \texttt{fc} & 24 & 49 & 40 & $+9$ \\
+9 & \texttt{conv1} + \texttt{layer1} + \texttt{layer4} & 32 & 46 & 38 & $+8$ \\
+10 & \texttt{layer1} + \texttt{layer2} + \texttt{fc} & 29 & 39 & 31 & $+8$ \\
+11 & \texttt{conv1} + \texttt{layer2} + \texttt{layer3} & 35 & 66 & 59 & $+7$ \\
+12 & \texttt{layer3} + \texttt{layer4} + \texttt{fc} & 32 & 54 & 47 & $+7$ \\
+13 & \texttt{layer1} + \texttt{layer3} + \texttt{fc} & 29 & 47 & 41 & $+6$ \\
+14 & \texttt{bn1} + \texttt{layer1} + \texttt{fc} & 28 & 36 & 31 & $+5$ \\
+15 & \texttt{bn1} + \texttt{layer1} + \texttt{layer3} & 37 & 49 & 44 & $+5$ \\
+16 & \texttt{conv1} + \texttt{layer2} + \texttt{layer4} & 35 & 52 & 50 & $+2$ \\
+17 & \texttt{conv1} + \texttt{layer3} + \texttt{fc} & 24 & 50 & 48 & $+2$ \\
+18 & \texttt{layer1} + \texttt{layer2} + \texttt{layer4} & 42 & 46 & 44 & $+2$ \\
+19 & \texttt{bn1} + \texttt{layer2} + \texttt{layer4} & 40 & 39 & 38 & $+1$ \\
+20 & \texttt{conv1} + \texttt{layer4} + \texttt{fc} & 24 & 49 & 48 & $+1$ \\
+21 & \texttt{conv1} + \texttt{layer1} + \texttt{layer2} & 32 & 45 & 45 & $+0$ \\
+22 & \texttt{conv1} + \texttt{layer1} + \texttt{layer3} & 32 & 55 & 56 & $-1$ \\
+23 & \texttt{layer2} + \texttt{layer3} + \texttt{layer4} & 45 & 62 & 63 & $-1$ \\
+24 & \texttt{layer2} + \texttt{layer4} + \texttt{fc} & 32 & 45 & 46 & $-1$ \\
+25 & \texttt{conv1} + \texttt{bn1} + \texttt{fc} & 29 & 41 & 43 & $-2$ \\
+26 & \texttt{conv1} + \texttt{layer1} + \texttt{fc} & 21 & 45 & 47 & $-2$ \\
+27 & \texttt{conv1} + \texttt{bn1} + \texttt{layer1} & 33 & 42 & 46 & $-4$ \\
+28 & \texttt{bn1} + \texttt{layer2} + \texttt{fc} & 31 & 40 & 45 & $-5$ \\
+29 & \texttt{conv1} + \texttt{layer3} + \texttt{layer4} & 35 & 58 & 63 & $-5$ \\
+30 & \texttt{layer1} + \texttt{layer3} + \texttt{layer4} & 42 & 57 & 63 & $-6$ \\
+31 & \texttt{bn1} + \texttt{layer1} + \texttt{layer2} & 37 & 42 & 50 & $-8$ \\
+32 & \texttt{conv1} + \texttt{bn1} + \texttt{layer4} & 36 & 43 & 52 & $-9$ \\
+33 & \texttt{bn1} + \texttt{layer1} + \texttt{layer4} & 37 & 36 & 49 & $-13$ \\
+34 & \texttt{bn1} + \texttt{layer4} + \texttt{fc} & 31 & 26 & 40 & $-14$ \\
+35 & \texttt{layer1} + \texttt{layer4} + \texttt{fc} & 29 & 24 & 44 & $-20$ \\
 \bottomrule
 \end{tabular}
 \end{table}

@@ -1,0 +1,162 @@
+\begin{thebibliography}{10}
+
+\bibitem{chen2019demon}
+John Chen, Cameron Wolfe, Zhao Li, and Anastasios Kyrillidis.
+\newblock Demon: Improved neural network training with momentum decay.
+\newblock {\em arXiv preprint arXiv:1910.04952}, 2019.
+
+\bibitem{he2016deep}
+Kaiming He, Xiangyu Zhang, Shaoqing Ren, and Jian Sun.
+\newblock Deep residual learning for image recognition.
+\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and
+  Pattern Recognition}, pages 770--778, 2016.
+
+\bibitem{karoni2026adaptive}
+Aikaterini Karoni, Rajit Rajpal, Benedict Leimkuhler, and Gabriel Stoltz.
+\newblock Adaptive momentum and nonlinear damping for neural network training.
+\newblock {\em arXiv preprint arXiv:2602.00334}, 2026.
+
+\bibitem{kingma2015adam}
+Diederik~P. Kingma and Jimmy Ba.
+\newblock Adam: A method for stochastic optimization.
+\newblock In {\em 3rd International Conference on Learning Representations
+  (ICLR)}, 2015.
+\newblock arXiv:1412.6980.
+
+\bibitem{kirkpatrick2017overcoming}
+James Kirkpatrick, Razvan Pascanu, Neil Rabinowitz, Joel Veness, Guillaume
+  Desjardins, Andrei~A. Rusu, Kieran Milan, John Quan, Tiago Ramalho, Agnieszka
+  Grabska-Barwinska, et~al.
+\newblock Overcoming catastrophic forgetting in neural networks.
+\newblock {\em Proceedings of the National Academy of Sciences},
+  114(13):3521--3526, 2017.
+
+\bibitem{krizhevsky2009learning}
+Alex Krizhevsky.
+\newblock Learning multiple layers of features from tiny images.
+\newblock {\em Technical report, University of Toronto}, 2009.
+
+\bibitem{lee2023surgical}
+Yoonho Lee, Annie~S. Chen, Fahim Tajwar, Ananya Kumar, Huaxiu Yao, Percy Liang,
+  and Chelsea Finn.
+\newblock Surgical fine-tuning improves adaptation to distribution shifts.
+\newblock In {\em International Conference on Learning Representations}, 2023.
+
+\bibitem{loshchilov2019decoupled}
+Ilya Loshchilov and Frank Hutter.
+\newblock Decoupled weight decay regularization.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2019.
+\newblock arXiv:1711.05101.
+
+\bibitem{meng2022locating}
+Kevin Meng, David Bau, Alex Andonian, and Yonatan Belinkov.
+\newblock Locating and editing factual associations in {GPT}.
+\newblock In {\em Advances in Neural Information Processing Systems}, 2022.
+
+\bibitem{meng2023memit}
+Kevin Meng, Arnab~Sen Sharma, Alex Andonian, Yonatan Belinkov, and David Bau.
+\newblock Mass-editing memory in a transformer.
+\newblock In {\em International Conference on Learning Representations}, 2023.
+
+\bibitem{muscarnera2026critical}
+Luca Muscarnera, Silas Ruhrberg~Est{\'e}vez, Yuanzhang Xiao, and Mihaela
+  Van~der Schaar.
+\newblock Fast generalization after interpolation via critically damped
+  momentum optimization.
+\newblock {\em arXiv preprint arXiv:2606.01521}, 2026.
+
+\bibitem{nesterov1983method}
+Yurii Nesterov.
+\newblock A method for solving the convex programming problem with convergence
+  rate {$O(1/k^2)$}.
+\newblock {\em Proceedings of the USSR Academy of Sciences}, 269:543--547,
+  1983.
+
+\bibitem{olsen2026spectra}
+Brian~Richard Olsen, Sam Fatehmanesh, Frank Xiao, Adarsh Kumarappan, and
+  Anirudh Gajula.
+\newblock From sgd to spectra: A theory of neural network weight dynamics.
+\newblock {\em arXiv preprint arXiv:2507.12709}, 2025.
+
+\bibitem{polyak1964some}
+Boris~T. Polyak.
+\newblock Some methods of speeding up the convergence of iteration methods.
+\newblock {\em USSR Computational Mathematics and Mathematical Physics},
+  4(5):1--17, 1964.
+
+\bibitem{qian1999momentum}
+Ning Qian.
+\newblock On the momentum term in gradient descent learning algorithms.
+\newblock {\em Neural Networks}, 12(1):145--151, 1999.
+
+\bibitem{shi2022understanding}
+Bin Shi, Simon~S. Du, Michael~I. Jordan, and Weijie~J. Su.
+\newblock Understanding the acceleration phenomenon via high-resolution
+  differential equations.
+\newblock {\em Mathematical Programming}, 195:79--148, 2022.
+
+\bibitem{smith2017cyclical}
+Leslie~N. Smith.
+\newblock Cyclical learning rates for training neural networks.
+\newblock In {\em 2017 IEEE Winter Conference on Applications of Computer
+  Vision (WACV)}, pages 464--472. IEEE, 2017.
+\newblock arXiv:1506.01186.
+
+\bibitem{smith2018superconvergence}
+Leslie~N. Smith and Nicholay Topin.
+\newblock Super-convergence: very fast training of neural networks using large
+  learning rates.
+\newblock In {\em Artificial Intelligence and Machine Learning for Multi-Domain
+  Operations Applications}, volume 11006, pages 369--386. SPIE, 2019.
+\newblock arXiv:1708.07120.
+
+\bibitem{su2016differential}
+Weijie Su, Stephen Boyd, and Emmanuel~J. Cand{\`e}s.
+\newblock A differential equation for modeling {N}esterov's accelerated
+  gradient method: theory and insights.
+\newblock {\em Journal of Machine Learning Research}, 17(153):1--43, 2016.
+
+\bibitem{sun2021adaptive}
+Tao Sun, Huaming Ling, Zuoqiang Shi, Dongsheng Li, and Bao Wang.
+\newblock Training deep neural networks with adaptive momentum inspired by the
+  quadratic optimization.
+\newblock {\em arXiv preprint arXiv:2110.09057}, 2021.
+
+\bibitem{sutskever2013importance}
+Ilya Sutskever, James Martens, George Dahl, and Geoffrey Hinton.
+\newblock On the importance of initialization and momentum in deep learning.
+\newblock In {\em International Conference on Machine Learning}, pages
+  1139--1147. PMLR, 2013.
+
+\bibitem{cutkosky2024marginal}
+Runzhe Wang, Sadhika Malladi, Tianhao Wang, Kaifeng Lyu, and Zhiyuan Li.
+\newblock The marginal value of momentum for small learning rate {SGD}.
+\newblock In {\em International Conference on Learning Representations}, 2024.
+\newblock arXiv:2307.15196.
+
+\bibitem{wilson2017marginal}
+Ashia~C. Wilson, Rebecca Roelofs, Mitchell Stern, Nathan Srebro, and Benjamin
+  Recht.
+\newblock The marginal value of adaptive gradient methods in machine learning.
+\newblock In {\em Advances in Neural Information Processing Systems}, pages
+  4148--4158, 2017.
+
+\bibitem{zhang2017yellowfin}
+Jian Zhang and Ioannis Mitliagkas.
+\newblock Yellowfin and the art of momentum tuning.
+\newblock {\em arXiv preprint arXiv:1706.03471}, 2017.
+
+\bibitem{hierarchical2025}
+Yukun Zhang and Qi~Dong.
+\newblock Hierarchical alignment: Surgical fine-tuning via functional layer
+  specialization in large language models.
+\newblock {\em arXiv preprint arXiv:2510.12044}, 2025.
+
+\bibitem{zou2023representation}
+Andy Zou, Long Phan, Sarah Chen, James Campbell, Phillip Guo, Richard Ren,
+  Alexander Pan, Xuwang Yin, Mantas Mazeika, Ann-Kathrin Dombrowski, et~al.
+\newblock Representation engineering: A top-down approach to {AI} transparency.
+\newblock {\em arXiv preprint arXiv:2310.01405}, 2023.
+
+\end{thebibliography}
