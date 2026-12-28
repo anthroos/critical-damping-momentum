@@ -269,7 +269,7 @@ Version 3 used first touches here and concluded that physics Pareto-dominates th
 
 \textbf{Why it is needed.} The schedule changes two things at once. While its clamp binds (epochs 1--84) it applies $\mu = 0.5$, so its effective step $\alpha/(1-\mu)$ is $2\alpha$, against $10\alpha$ for $\mu=0.9$: five times smaller. The comparisons above cannot tell critical damping from a smaller step.
 
-\textbf{Design.} The protocol, endpoints and verdict rules were committed before any run (commit \texttt{bee616d}; a hardware amendment, \texttt{dbd1336}, also precedes the first run). Each of five seeds trains four arms in one session on the same GPU:
+\textbf{Design.} The protocol, endpoints and verdict rules were committed before any run (commit \texttt{d98cfdd}; a hardware amendment, \texttt{b675798}, also precedes the first run). Each of five seeds trains four arms in one session on the same GPU:
 \begin{itemize}[leftmargin=*,topsep=2pt,itemsep=1pt]
     \item \textbf{Baseline:} $\mu=0.9$, cosine learning rate $0.1 \to 10^{-4}$.
     \item \textbf{Physics:} $\mu = \text{clamp}(1-2\sqrt{\alpha}, 0.5, 0.99)$, the same learning rate.
@@ -481,7 +481,7 @@ Hybrid-90 (Section~\ref{sec:hybrid}) & $94.16 \pm 0.13\%$ & $78.0 \pm 4.0$ ($1.6
 The speedup over the baseline is present without skip connections: $1.50\times$ by the 5-epoch
 mean on 3/3 seeds (per seed $1.33$--$1.66\times$), falling to $1.11\times$ by the last crossing. The
 best-accuracy deficit of the physics schedule also appears ($-0.07$ to $-0.61$~pp). A
-pre-registered Hybrid-90 arm (commit \texttt{4081317}) met its registered bound on final accuracy
+pre-registered Hybrid-90 arm (commit \texttt{a815fe9}) met its registered bound on final accuracy
 on 3/3 seeds, but it keeps no speedup beyond the first touch that triggers its switch.
 
 \subsection{Dataset: CIFAR-100}
@@ -517,7 +517,7 @@ baseline's best accuracy physics is slower ($0.95\times$), and at 98\% it misses
 of three seeds.
 
 Version 3 suggested that this boundary strengthens the case for the hybrid recipe. We tested
-that and it is wrong. The pre-registered Hybrid-74 arm (commit \texttt{4081317}, threshold fixed before
+that and it is wrong. The pre-registered Hybrid-74 arm (commit \texttt{a815fe9}, threshold fixed before
 launch) ends $1.91$~pp below the baseline and below pure physics on 3/3 seeds, and failed its
 registered bound. None of the three switch points keeps a speedup by the 5-epoch mean.
 
@@ -859,7 +859,7 @@ Hybrid-ep52 & 95.36\% & 110 & 113 & 137 \\
 \end{tabular}
 \end{table}
 
-\textbf{A later switch.} One side experiment, not reported before, looks better for a hybrid and we include it for that reason. It holds $\mu=0.5$ for as long as the clamp of the physics schedule binds and moves to $\mu=0.9$ at epoch 85 (three seeds, pre-registered, commit \texttt{@B9@}). Its registered endpoint was final accuracy against physics: the best accuracy is $95.37\%$, which is $0.46$~pp above physics (90\% interval $[0.24, 0.68]$) and $0.14$~pp below the baseline on the same seeds. By the 5-epoch mean it reaches 90\% at epoch $59.0 \pm 7.2$, about twice as early as the baseline, because that happens before the switch. The lead does not survive the switch: accuracy falls from $90.6\%$ (epochs 75--84) to $86.6\%$ (epochs 86--105, where the baseline is at $87.7\%$), and the last crossing comes at epoch $137.3 \pm 8.3$, no earlier than for the baseline. Such a schedule gives an early model at 90\% and a final model close to the baseline, but not a faster route to that final model. It also shows that a 5-epoch mean, though stricter than first touch, still credits a temporary lead. This is why we report the last crossing next to it.
+\textbf{A later switch.} One side experiment, not reported before, looks better for a hybrid and we include it for that reason. It holds $\mu=0.5$ for as long as the clamp of the physics schedule binds and moves to $\mu=0.9$ at epoch 85 (three seeds, pre-registered, commit \texttt{06fbd28}). Its registered endpoint was final accuracy against physics: the best accuracy is $95.37\%$, which is $0.46$~pp above physics (90\% interval $[0.24, 0.68]$) and $0.14$~pp below the baseline on the same seeds. By the 5-epoch mean it reaches 90\% at epoch $59.0 \pm 7.2$, about twice as early as the baseline, because that happens before the switch. The lead does not survive the switch: accuracy falls from $90.6\%$ (epochs 75--84) to $86.6\%$ (epochs 86--105, where the baseline is at $87.7\%$), and the last crossing comes at epoch $137.3 \pm 8.3$, no earlier than for the baseline. Such a schedule gives an early model at 90\% and a final model close to the baseline, but not a faster route to that final model. It also shows that a 5-epoch mean, though stricter than first touch, still credits a temporary lead. This is why we report the last crossing next to it.
 
 \textbf{Interpretation.} The early advantage belongs to the phase with a small effective step and lasts only as long as the step stays small. Raising $\mu$ from about $0.5$ to $0.9$ while the learning rate is still high multiplies $\alpha/(1-\mu)$ by about five and returns the model to the baseline's trajectory. Hybrid-90 matches the baseline's final accuracy because, from the switch on, it is the baseline. The same happens on VGG-16 (Table~\ref{tab:vgg}), and on CIFAR-100 the hybrids do not even recover the final accuracy (Table~\ref{tab:c100}).
 
@@ -930,7 +930,7 @@ Version 3 suggested that the ranking can at least tell an auditor which layers \
 
 \textbf{Reanalysis after the fact.} The 5-epoch mean was chosen after we had found the problem with first touches. We therefore report all three milestones wherever we have the curves. In Section~\ref{sec:elr} it was fixed before the runs.
 
-\textbf{Sample sizes.} The main comparisons rest on $n=5$ seeds and the generalization and short-schedule arms on $n=3$; we therefore report per-seed values and ranges throughout and treat the quoted $p$-values as descriptive rather than confirmatory.
+\textbf{Sample sizes.} The main comparisons rest on $n=5$ seeds and the generalization, short-schedule and late-switch arms on $n=3$; we therefore report per-seed values and ranges throughout and treat the quoted $p$-values as descriptive rather than confirmatory.
 
 \textbf{Architecture and dataset coverage.} Our evidence covers ResNet-18 and VGG-16(BN) on CIFAR-10 and ResNet-18 on CIFAR-100 (Section~\ref{sec:generalization}), all with SGD+momentum under a cosine learning-rate schedule at $32\times32$ scale. Transformers train predominantly with adaptive optimizers, where the momentum parameter is an EMA coefficient; that setting is outside this paper.
 
@@ -957,7 +957,7 @@ The two main errors in our earlier versions had the same form: a method was comp
 
 \subsection*{Reproducibility}
 
-Code, raw per-epoch results, aggregation scripts and the 35-combination landscape are available at \url{https://github.com/anthroos/critical-damping-momentum}; its \texttt{README.md} maps each section to a directory. The schedule results (Sections~\ref{sec:multiseed}, \ref{sec:generalization} and~\ref{sec:hybrid}), the effective-learning-rate control (Section~\ref{sec:elr}) and the exhaustive baseline (Section~\ref{sec:exhaustive}) can be recomputed from the committed raw data. The milestones in Tables~\ref{tab:multiseed}, \ref{tab:control}, \ref{tab:vgg}, \ref{tab:c100}, \ref{tab:hybrid5} and~\ref{tab:hybrid} are produced by \path{paper-arxiv-v4/recompute_milestones.py}. Table~\ref{tab:elr} and Figure~\ref{fig:elr} are produced by \path{experiments/bs14-effective-lr/make_paper_numbers.py}, which uses the aggregator committed before the runs. The outputs of Experiments~2 and~3 (Sections~\ref{sec:exp2}--\ref{sec:exp3}) were not kept, and their numbers are reported as tabulated. The repository was extracted from a private one, which changed its commit hashes; \path{PREREGISTRATION_MAP.md} lists the pre-registration commits.
+Code, raw per-epoch results, aggregation scripts and the 35-combination landscape are available at \url{https://github.com/anthroos/critical-damping-momentum}; its \texttt{README.md} maps each section to a directory. The schedule results (Sections~\ref{sec:multiseed}, \ref{sec:generalization} and~\ref{sec:hybrid}), the effective-learning-rate control (Section~\ref{sec:elr}) and the exhaustive baseline (Section~\ref{sec:exhaustive}) can be recomputed from the committed raw data. The milestones in Tables~\ref{tab:multiseed}, \ref{tab:control}, \ref{tab:vgg}, \ref{tab:c100}, \ref{tab:hybrid5} and~\ref{tab:hybrid} are produced by \path{paper-arxiv-v4/recompute_milestones.py}. Table~\ref{tab:elr} and Figure~\ref{fig:elr} are produced by \path{experiments/bs14-effective-lr/make_paper_numbers.py}, which uses the aggregator committed before the runs. The outputs of Experiments~2 and~3 (Sections~\ref{sec:exp2}--\ref{sec:exp3}) were not kept, and their numbers are reported as tabulated. The repository was extracted from a private one, which changed its commit hashes; \path{PREREGISTRATION_MAP.md} lists the pre-registration commits. ``Pre-registered'' in this paper means that the protocol and verdict rules were committed to that repository, private at the time, before the runs; no independent registry holds a timestamp.
 
 \subsection*{Acknowledgments}
 
